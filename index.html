@@ -451,7 +451,7 @@ const CC=['#2f6690','#1d6b57','#c58b2a','#a65a8a','#c4553d','#5a6fb0','#7a8f3a',
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const RT={salario:'Salário',vale:'Vale-alimentação',bonus:'Bônus',outro:'Outras entradas'};
-const K='gf-azim-v1',VER='0.18.2';
+const K='gf-azim-v1',VER='0.18.3';
 var UPDN=null; // novidades da versão pendente (vêm do service worker novo)
 const UPD={reg:null,aceito:false};
 const DT=[['cheque','Cheque especial'],['rotativo','Rotativo do cartão'],['emprestimo','Empréstimo pessoal'],['financ','Financiamento'],['parcelado','Compra parcelada com juros'],['outra','Outra']];
@@ -861,19 +861,22 @@ function lc(){const{D,s}=HZ,n=D.length,all=s.flatMap(q=>q.v);let lo=Math.min(0,.
 function hover(){const sv=$('#hz');if(!sv)return;const{D,s}=HZ,n=D.length;
  const show=i=>{$('#lg').innerHTML=`<b>${fd(D[i])}</b>`+s.map(q=>`<span><i style="background:${q.c}"></i>${q.n} <b>${R0(q.v[i])}</b></span>`).join('');const px=GL+i*(GW-GL-GR)/Math.max(n-1,1),v=$('#vl');v.setAttribute('x1',px);v.setAttribute('x2',px);v.setAttribute('opacity',1)};
  sv.onpointermove=e=>{const r=sv.getBoundingClientRect();show(Math.max(0,Math.min(n-1,Math.round(((e.clientX-r.left)/r.width*GW-GL)/(GW-GL-GR)*(n-1)))))};show(n-1)}
-function horizonte(){const end=new Date(HY,11,31);
+const hzFim=()=>{const a=new Date(HY,11,31),b=P(T);b.setMonth(b.getMonth()+12);return a>b?a:b};
+const hzRot=d=>MESL[d.getMonth()].slice(0,3)+'/'+d.getFullYear();
+function mediaVari(){const h=P(T),ks=[1,2,3].map(m=>mk(iso(new Date(h.getFullYear(),h.getMonth()-m,1))));const tot=S.tx.filter(t=>!t.bill&&!t.fatura&&ks.includes(mk(t.data))).reduce((a,t)=>a+t.valor,0);return Math.round(tot/3)}
+function horizonte(){const end=hzFim();
  const a=sim(1,end),b=sim(0,end),n=a.D.length,A=a.C.map((c,i)=>c+a.G[i]),B=b.C.map((c,i)=>c+b.G[i]);
- HZ={D:a.D,s:[{n:'Com seu plano',v:A,c:'var(--ac)',w:2.8},{n:'Sem guardar nada',v:B,c:'var(--mu)',w:1.6,d:'5 5'},{n:'Só a conta',v:a.C,c:'var(--bl)',w:1.6}]};
+ HZ={D:a.D,s:[{n:'Com seu plano',v:A,c:'var(--ac)',w:2.8},{n:'Sem guardar nada',v:B,c:'var(--mu)',w:1.6,d:'5 5'},{n:'Conta com o plano',v:a.C,c:'var(--bl)',w:1.6}]};
  const mi=Math.min(...a.C),md=a.D[a.C.indexOf(mi)],dif=A[n-1]-B[n-1];
  return `${semRenda()||S.vari<=0?`<div class="alert">Projeção incompleta: ${semRenda()?'a renda mensal está zerada. ':''}${S.vari<=0?'o gasto variável mensal está zerado. ':''}O gráfico não deve ser tratado como previsão real até preencher essas premissas.</div>`:''}${mi<0?`<div class="alert">Com as premissas atuais, a conta fica negativa a partir de ${fd(a.D[a.C.findIndex(v=>v<0)])} (pior ponto: ${R0(mi)} em ${fd(md)}). Confira os lançamentos e as premissas antes de tomar decisões.</div>`:''}
- <div class="stats"><div class="st"><label>Patrimônio em dez/${HY}</label><b>${R0(A[n-1])}</b><small>conta + reserva</small></div>
+ <div class="stats"><div class="st"><label>Patrimônio em ${hzRot(end)}</label><b>${R0(A[n-1])}</b><small>conta + reserva</small></div>
  <div class="st"><label>Ganho do plano</label><b class="${dif>=0?'good':'bad'}">${dif>=0?'+':''}${R0(dif)}</b><small>vs. não guardar nada</small></div>
  <div class="st"><label>Rendimento da reserva</label><b>${R0(a.y)}</b><small>a ${S.rend}% ao ano</small></div>
  <div class="st"><label>Menor saldo da conta</label><b class="${mi<0?'bad':''}">${R0(mi)}</b><small>em ${fd(md)}</small></div></div>
  <div class="card"><div class="row" style="justify-content:space-between"><div class="seg"><button class="${HV=='mes'?'on':''}" data-on-click="h33">Mês</button><button class="${HV=='ano'?'on':''}" data-on-click="h34">Ano</button></div></div>${HV=='mes'?calMes(a):cardsAno(a)}</div>
- <div class="card"><h2>Projeção até dez/${HY}</h2><div class="lg" id="lg"></div>${lc()}</div>
+ <div class="card"><h2>Projeção até ${hzRot(end)}</h2><div class="lg" id="lg"></div>${lc()}</div>
  ${whatIfCard()}<div class="card"><h2>Premissas</h2><div class="row">${fld('renda','Renda mensal (R$)')}${fld('dia','Dia do recebimento','1')}${fld('vari','Gasto variável por mês (R$)')}${fld('aporte','Guardar todo mês (R$)')}${fld('rend','Rendimento anual da reserva (%)')}</div>
- <p class="note">Renda mensal deve representar o dinheiro que efetivamente entra na conta. Gasto variável é o total mensal que não está cadastrado em Contas ou Faturas. Não lance a mesma despesa nos dois lugares. Parcelas dos cartões entram automaticamente pela data de vencimento das faturas.</p></div>
+ <p class="note" style="margin:0 0 12px">Média dos últimos 3 meses (sem contas e faturas): <b>${R0(mediaVari())}</b>. Meses sem lançamentos entram como zero. <button class="gh" data-on-click="h606">Usar essa média</button></p><p class="note">Renda mensal deve representar o dinheiro que efetivamente entra na conta. Gasto variável é o total mensal que não está cadastrado em Contas ou Faturas. Não lance a mesma despesa nos dois lugares. Parcelas dos cartões entram automaticamente pela data de vencimento das faturas.</p></div>
  <div class="card"><h2>Guardar ou retirar numa data</h2><div class="row"><label class="fld">Data<input id="md" type="date" value="${T}" min="${T}"></label><label class="fld">Movimento<select id="mt"><option value="guardar">Guardar (conta → reserva)</option><option value="retirar">Retirar (reserva → conta)</option></select></label><label class="fld">Valor<input id="mv" type="number" step="0.01" inputmode="decimal"></label><button class="pri" data-on-click="h35">Adicionar</button></div>
  ${S.moves.filter(m=>m.data>=T).sort((a,b)=>a.data<b.data?-1:1).map(m=>`<div class="li"><div>${m.tipo=='guardar'?'Guardar':'Retirar'}<small>${fd(m.data)}</small></div><div class="rt">${R(m.valor)}<button class="x" aria-label="Remover" data-on-click="h36" data-p36_1="${E(m.id)}">×</button></div></div>`).join('')}</div>`}
 
@@ -961,7 +964,7 @@ PG.config=['Ajustes','Ajustes e aparência','Temas, cores, relevo, categorias e 
 PG.sobre=['Sobre','Versões, créditos e dados','Versões do app, créditos das bibliotecas usadas e como seus dados são tratados.',sobre];
 let SB={tab:'versoes'};
 const VERS=[
- {v:'0.18.2',st:'Em revisão (candidata)',itens:['Pinça de zoom bloqueada também no Chrome do Android','Textos e números longos quebram linha em vez de sair da tela'],},{v:'0.18.1',st:'Versão anterior',itens:['Barra inferior ocupa a largura da tela, mesmo com texto maior','Zoom por pinça desativado, para a tela não sair do lugar no celular'],},{v:'0.18',st:'Versão anterior',itens:['Cópia automática dos dados uma vez por dia, com as 5 últimas guardadas em Dados e privacidade','Cópia de segurança antes de apagar tudo e antes de restaurar um backup','Aviso antes de restaurar um backup de versão mais nova, com a opção de continuar','Lista de cópias automáticas com botão de restaurar cada uma','Com senha, as cópias automáticas ficam criptografadas']},
+ {v:'0.18.3',st:'Versão atual',itens:['Horizonte de saldo: gasto variável sugerido pela média dos últimos 3 meses (sem contas e faturas)','Horizonte passa a cobrir pelo menos 12 meses, até dezembro do ano seguinte se for mais longe','Rótulo "Só a conta" trocado por "Conta com o plano"','Títulos e legendas mostram o mês e o ano em que o horizonte termina']},{v:'0.18.2',st:'Versão anterior',itens:['Pinça de zoom bloqueada também no Chrome do Android','Textos e números longos quebram linha em vez de sair da tela'],},{v:'0.18.1',st:'Versão anterior',itens:['Barra inferior ocupa a largura da tela, mesmo com texto maior','Zoom por pinça desativado, para a tela não sair do lugar no celular'],},{v:'0.18',st:'Versão anterior',itens:['Cópia automática dos dados uma vez por dia, com as 5 últimas guardadas em Dados e privacidade','Cópia de segurança antes de apagar tudo e antes de restaurar um backup','Aviso antes de restaurar um backup de versão mais nova, com a opção de continuar','Lista de cópias automáticas com botão de restaurar cada uma','Com senha, as cópias automáticas ficam criptografadas']},
  {v:'0.17',st:'Versão anterior',itens:['Zona de perigo em Ajustes: Apagar tudo só libera ao digitar APAGAR, com aviso sobre o endereço compartilhado com outros apps','Atualização com escolha: a nova versão só entra quando você clica em "Atualizar agora"','Aviso com as principais novidades, "Atualizar agora", "Ver novidades" e "Depois"','Botão "Verificar atualização" em Sistema > Sobre > Versões','Página principal abre do cache até a atualização ser aceita','Cores personalizadas valem em todos os estilos: Neo, Mono, Lime e Noir','Imagem de referência vira cores do estilo escolhido','Seus dados e backups são os mesmos nas duas versões']},
  {v:'0.16',st:'Versão anterior',itens:['Tela Sobre: versões, créditos, dados e privacidade','Limites de PDF: 10 MB, 100 páginas, 30 s e 50 mil linhas, com mensagens claras','PDF sem internet: o CMap usado pelos bancos fica guardado no aparelho','Fontes locais (sem Google Fonts)','SHA256SUMS.txt para conferir a integridade dos arquivos','Modo privacidade oculta só valores em R$ e campos de dinheiro (temas, taxas e ajustes continuam visíveis)','Cores personalizadas valem em todos os estilos: Neo, Mono, Lime e Noir','Imagem de referência vira cores do estilo escolhido','Padrões sem informações pessoais (categorias e exemplo de cartões genéricos)']},
  {v:'0.15',st:'Versão anterior',itens:['Excluir cartão pede confirmação; cartão com parcelamentos não pode ser excluído','Compra parcelada com 0 parcelas é recusada','Colar no editor de notas mantém negrito, itálico e links (com sanitização)','Restauração e desfazer transacionais','Limites para backups: 20 MB, texto e quantidade de registros','Criptografia: ativar, trocar e desativar senha de forma transacional','Service worker: pré-cache do leitor de PDF']},
@@ -1090,9 +1093,9 @@ function impCard(){const nr=S.regras.length;
 
 /* ---------- v9: e se, pessoal x negócio, contas, relatório ---------- */
 let WI={r:0,v:0,a:0};
-function whatIfCard(){const end=new Date(HY,11,31),b=sim(1,end),o={renda:S.renda,vari:S.vari,aporte:S.aporte};S.renda=Math.max(0,o.renda+WI.r);S.vari=Math.max(0,o.vari+WI.v);S.aporte=Math.max(0,o.aporte+WI.a);let c;try{c=sim(1,end)}finally{Object.assign(S,o)}
+function whatIfCard(){const end=hzFim(),b=sim(1,end),o={renda:S.renda,vari:S.vari,aporte:S.aporte};S.renda=Math.max(0,o.renda+WI.r);S.vari=Math.max(0,o.vari+WI.v);S.aporte=Math.max(0,o.aporte+WI.a);let c;try{c=sim(1,end)}finally{Object.assign(S,o)}
  const n=b.D.length,A=b.C[n-1]+b.G[n-1],B=c.C[n-1]+c.G[n-1],d=B-A,mi=Math.min(...c.C),ch=(k,l)=>`<label class="fld">${l}<input type="number" step="50" inputmode="decimal" value="${WI[k]||''}" placeholder="0" data-on-change="h99" data-p99_1="${E(k)}"></label>`;
- return `<div class="card"><h2>E se…?</h2><p class="note" style="margin:0 0 12px">Mude uma premissa só para simular até dez/${HY}. Nada é alterado nos seus dados. Meses com salário registrado em Rendimentos usam o valor registrado.</p><div class="row">${ch('r','Renda mensal (± R$)')}${ch('v','Gasto variável (± R$)')}${ch('a','Aporte mensal (± R$)')}<button class="gh" data-on-click="h100">Limpar</button></div>
+ return `<div class="card"><h2>E se…?</h2><p class="note" style="margin:0 0 12px">Mude uma premissa só para simular até ${hzRot(end)}. Nada é alterado nos seus dados. Meses com salário registrado em Rendimentos usam o valor registrado.</p><div class="row">${ch('r','Renda mensal (± R$)')}${ch('v','Gasto variável (± R$)')}${ch('a','Aporte mensal (± R$)')}<button class="gh" data-on-click="h100">Limpar</button></div>
  <div class="row" style="margin:12px 0"><button class="gh" data-on-click="h101">Renda −20%</button><button class="gh" data-on-click="h102">Gastos +20%</button><button class="gh" data-on-click="h103">Guardar +R$ 200</button></div>
  <div class="kp kp3"><div><label>Plano atual</label><b>${R0(A)}</b></div><div><label>Neste cenário</label><b>${R0(B)}</b></div><div><label>Diferença</label><b class="${d>=0?'good':'bad'}">${d>=0?'+':''}${R0(d)}</b></div><div><label>Menor saldo na conta</label><b class="${mi<0?'bad':''}">${R0(mi)}</b></div></div></div>`}
 function togNeg(i){const n=S.cats[i].n;S.neg=S.neg.includes(n)?S.neg.filter(x=>x!=n):[...S.neg,n];save();render()}
@@ -1446,6 +1449,7 @@ h102:(el,ev)=>{WI={r:0,v:Math.round(S.vari*.2),a:0};render()},
 h103:(el,ev)=>{WI={r:0,v:0,a:200};render()},
 h104:(el,ev)=>{togNeg((+el.dataset.p104_1))},
 h105:(el,ev)=>{setBanco(el.dataset.p105_1,el.value)},
+h606:()=>{S.vari=mediaVari();save();render();toast('Gasto variável ajustado pela média dos últimos 3 meses.')},
 h106:(el,ev)=>{delBanco(el.dataset.p106_1)},
 h107:(el,ev)=>{usarSoma()},
 h108:(el,ev)=>{addBanco()},
