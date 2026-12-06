@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gerenciador financeiro</title>
 <meta name="theme-color" content="#ece3d4">
 <link rel="manifest" href="manifest.webmanifest">
@@ -154,6 +154,8 @@ html[data-ui="aurora"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);
 .foco-ini .stats .st:first-child{background:var(--bg);color:var(--ink);box-shadow:var(--raise);grid-column:auto}
 .foco-ini .stats .st:first-child :is(label,small){color:var(--mu);opacity:1}
 .foco-ini .stats .st:first-child :is(b,input,.good,.bad,.mu){color:var(--ink)}
+.sv-r+input{font-size:12px!important;font-weight:600!important;opacity:.7;margin-top:0!important}
+.sv-r{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;text-transform:none;margin:2px 0 0;padding:2px 0}
 </style>
 <script>try{var K0='gf-azim-v1',o=JSON.parse(localStorage.getItem(K0)||'{}'),h=document.documentElement,c=localStorage.getItem(K0+'-css');if(c)h.style.cssText=c;if(o.enc)h.classList.add('locked');h.dataset.ui=o.ui||'neo';h.dataset.theme=o.tema||(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'hibrido');if(o.aj){if(o.aj.dest===0)h.classList.add('nodest');if(o.aj.mov===0)h.classList.add('nomov')}}catch(e){}</script>
 <style>
@@ -297,7 +299,7 @@ details[open] summary{color:var(--ac)}
 nav.side{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));top:auto;margin:0;padding:8px;border-radius:20px;z-index:5}
 .brand,.ng{display:none}
 #nv{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}#nv::-webkit-scrollbar{display:none}
-#nv button{flex:1 1 0;flex-direction:column;gap:3px;width:auto;min-width:0;padding:8px 4px;font-size:11px;margin:0;scroll-snap-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nv button{flex:1 1 0;flex-direction:column;gap:3px;width:auto;min-width:0;padding:8px 2px;font-size:clamp(10px,2.6vw,11px);line-height:1.15;margin:0;scroll-snap-align:start;white-space:normal;overflow-wrap:anywhere;text-align:center}
 main{padding:20px 16px 160px}.two{grid-template-columns:1fr}h1{font-size:25px}
 .cal{gap:4px}.dc{min-height:62px;padding:5px 6px;border-radius:10px}.dc b{font-size:11px}.stats{gap:14px}.card{padding:18px}
 }
@@ -532,7 +534,7 @@ html[data-ui="lime"] .hd,html[data-ui="mono"] .hd,html[data-ui="noir"] .hd{backg
  html nav.side{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));padding:8px 10px;border-radius:28px}
  #nv{display:grid;grid-template-columns:1fr 66px 1fr;gap:0;overflow:visible;align-items:end}
  #nv .nv-l,#nv .nv-r{display:flex;justify-content:center;gap:2px;min-width:0}
- #nv .nv-l>*,#nv .nv-r>*{flex:1 1 0;max-width:84px;min-width:0}
+ #nv .nv-l>*,#nv .nv-r>*{flex:1 1 auto;max-width:none;min-width:0}
  #nv{position:relative}
  #nv .nv-add{position:absolute;left:50%;top:-24px;transform:translateX(-50%);width:58px;height:58px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:50%;justify-content:center;font-size:30px;line-height:1;font-weight:500;background:var(--fe);color:var(--fi);box-shadow:0 10px 24px -8px rgba(0,0,0,.5)}
  #nv .nv-add:active{transform:translateX(-50%) scale(.96)}
@@ -559,7 +561,7 @@ html[data-ui="lime"] .hd,html[data-ui="mono"] .hd,html[data-ui="noir"] .hd{backg
  .fld{flex:1 1 calc(50% - 7px)}.fld.w2{flex-basis:100%}.row{gap:10px}
  .li{flex-wrap:wrap}.rt{flex-wrap:wrap;white-space:normal}
  #hq{width:100%!important}
- .tb{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .tb{min-width:560px}
  .cr{grid-template-columns:92px 1fr 74px;gap:8px}
  .stats{grid-template-columns:1fr 1fr;gap:12px}.stats .st:first-child{grid-column:1/-1}.st{padding:14px}.st b,.st input{font-size:21px}
  .card{padding:16px;border-radius:var(--r4)}
@@ -950,12 +952,12 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  dias=d=>{const n=Math.round((P(d)-P(T))/864e5);return n<0?'atrasada':n==0?'hoje':n==1?'amanhã':'em '+n+' dias'};
  return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
-  <div class="sv2"><label class="sv">Em conta<input type="number" step="0.01" value="${S.conta}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<input type="number" step="0.01" value="${S.guardado}" data-on-change="h12" aria-label="Valor guardado"></label></div>
+  <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${S.conta}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${S.guardado}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
   <div class="row hb"><button class="pri" data-on-click="h13">+ Novo gasto</button><button class="gh" data-on-click="h14">Contas</button><button class="gh" data-on-click="h15">Projeção</button></div></div>
  <div class="kp" style="grid-area:kpi"><div><label>Entrou em ${MES[+T.slice(5,7)-1]}</label><b class="good">${R0(cu.e)}</b></div><div><label>Saiu em ${MES[+T.slice(5,7)-1]}</label><b>${R0(tot)}</b></div><div><label>A pagar em 30 dias</label><b class="${t30?'bad':''}">${R0(t30)}</b><small>${o30.length} conta${o30.length==1?'':'s'}</small></div><div><label>Previsão de fechamento</label><b class="${cu.e&&hj.prev>cu.e?'bad':''}">${R0(hj.prev)}</b><small>gastando no ritmo atual</small></div><div class="ec">${ecoLine(econ())}</div></div>
  <div class="card" style="grid-area:evo"><div class="ch"><h2>Mês a mês</h2><div class="lgd"><span><i class="e"></i>Entrou</span><span><i class="g"></i>Saiu</span></div></div>${line?evoLine(D):evoBars(D)}<p class="note" style="margin:10px 0 0">${cu.e>=cu.g?'Este mês você está sobrando '+R0(cu.e-cu.g)+'.':'Este mês os gastos passam das entradas em '+R0(cu.g-cu.e)+'.'}</p></div>
- <div class="card" style="grid-area:cat"><h2>Para onde foi o mês</h2>${u=='mono'||u=='lime'?tiles(map):donut(map)}</div>
+ ${!S.foco||!S.foco.length||S.foco.includes('mes')?`<div class="card" style="grid-area:cat"><h2>Para onde foi o mês</h2>${u=='mono'||u=='lime'?tiles(map):donut(map)}</div>`:''}
  <div class="card" style="grid-area:prox"><h2>Próximos vencimentos</h2>${o30.slice(0,5).map(o=>`<div class="tm ${o.date<T?'late':''}"><span class="dd">${fd(o.date)}</span><div>${E(o.b.nome)}<small>${dias(o.date)}</small></div><div class="rt ${o.date<T?'bad':''}">${R(o.b.valor)}</div></div>`).join('')||'<div class="empty">Nada vence nos próximos 30 dias. Cadastre suas contas na aba Contas.</div>'}</div>
  </section>`}
 
@@ -1098,7 +1100,7 @@ function gastos(){const all=S.tx.filter(inP),L=all.filter(t=>(!F.c||t.cat==F.c)&
  if(F.p=='ano')MES.forEach((m,i)=>{ks.push(Y+'-'+pad(i+1));sh.push(m[0]);tt.push(m)});
  const val=ks.map(k=>L.filter(t=>(F.p=='ano'?mk(t.data):t.data)==k).reduce((a,t)=>a+t.valor,0)),mx=Math.max(...val,1),e=econ();
  const seg=[['dia','Hoje'],['sem','7 dias'],['mes','Mês'],['ano','Ano']].map(([k,l])=>`<button class="${F.p==k?'on':''}" data-on-click="h37" data-p37_1="${E(k)}">${l}</button>`).join('');
- return `<div class="card"><div class="row" style="justify-content:space-between"><div class="seg">${seg}</div><input id="sq" type="search" placeholder="Buscar descrição…" value="${E(F.q||'')}" style="width:190px" data-on-input="h38"><select style="width:auto" data-on-change="h39"><option value="">Todas as categorias</option>${CATS.map(c=>`<option ${c==F.c?'selected':''}>${E(c)}</option>`).join('')}</select></div>
+ return `<div class="card"><div class="row" style="justify-content:space-between"><div class="seg">${seg}</div><input id="sq" type="search" placeholder="Buscar descrição…" value="${E(F.q||'')}" style="width:190px" data-on-input="h38"><select aria-label="Filtrar por categoria" style="width:auto" data-on-change="h39"><option value="">Todas as categorias</option>${CATS.map(c=>`<option ${c==F.c?'selected':''}>${E(c)}</option>`).join('')}</select></div>
  <div class="hero" style="margin-top:16px"><b>${R(tot)}</b><span class="mu">${E(F.c||'todas as categorias')} · ${L.length} lançamento${L.length==1?'':'s'}</span></div>${(F.q||F.c)&&L.length?`<div class="row" style="margin-top:12px"><select style="width:auto" data-on-change="h40"><option value="">Mudar a categoria dos ${L.length} resultados…</option>${CATS.map(c=>`<option>${E(c)}</option>`).join('')}</select></div>`:''}
  ${ks.length?`<div class="bars">${val.map((v,i)=>`<div class="bc" title="${tt[i]}: ${R(v)}"><i style="--h:${v/mx}"></i><span>${sh[i]}</span></div>`).join('')}</div>`:''}</div>
  <div class="two"><div class="card"><h2>Por categoria</h2>${donut(sumBy(all))}${catRows(sumBy(all),1)}</div>
@@ -1134,9 +1136,9 @@ function rendimentos(){
  <div class="st"><label>Salário médio</label><b>${R0(r.salMed)}</b><small>por mês com salário</small></div>
  <div class="st"><label>Vale-alimentação médio</label><b>${R0(r.valeMed)}</b><small>por mês com vale</small></div>
  <div class="st"><label>Bônus no ano</label><b>${R0(r.bonTot)}</b><small>soma dos bônus</small></div></div>
- <div class="card"><h2>Mês a mês em ${RY}</h2><div style="overflow-x:auto"><table class="tb"><thead><tr><th>Mês</th><th>Salário</th><th>Vale</th><th>Bônus</th><th>Total</th></tr></thead><tbody>${rowsMes}</tbody></table></div></div>
+ <div class="card"><h2>Mês a mês em ${RY}</h2><div style="overflow-x:auto" tabindex="0" role="region" aria-label="Tabela de meses"><table class="tb"><thead><tr><th>Mês</th><th>Salário</th><th>Vale</th><th>Bônus</th><th>Total</th></tr></thead><tbody>${rowsMes}</tbody></table></div></div>
  <div class="card"><h2>Evolução mês a mês</h2><div class="bars">${seq.map(m=>{const v=incMes(m);return `<div class="bc" title="${MESL[+m.slice(5,7)-1]} de ${m.slice(0,4)}: ${R(v)}"><i style="--h:${v/mx}"></i><span>${rotulo(m)}</span></div>`}).join('')}</div><p class="note">Total de salário, vale e bônus de cada mês desde o primeiro registro.</p></div>
- <div class="card"><h2>Histórico por ano</h2><div style="overflow-x:auto"><table class="tb"><thead><tr><th>Ano</th><th>Total</th><th>Média mensal</th><th>Salário médio</th><th>Vale médio</th><th>Bônus</th></tr></thead><tbody>${hist}</tbody></table></div><p class="note">A média mensal considera só os meses com algum registro. Salário e vale médios consideram os meses em que cada um aparece.</p></div>
+ <div class="card"><h2>Histórico por ano</h2><div style="overflow-x:auto" tabindex="0" role="region" aria-label="Tabela de anos"><table class="tb"><thead><tr><th>Ano</th><th>Total</th><th>Média mensal</th><th>Salário médio</th><th>Vale médio</th><th>Bônus</th></tr></thead><tbody>${hist}</tbody></table></div><p class="note">A média mensal considera só os meses com algum registro. Salário e vale médios consideram os meses em que cada um aparece.</p></div>
  <div class="card"><h2>Ligar à calculadora</h2><p style="margin:0 0 10px">Média de salário dos últimos 3 meses: <b>${R0(renda3)}</b></p><button class="gh" data-on-click="h51" data-p51_1="${E(renda3.toFixed(2))}">Usar como renda mensal</button><p class="note">Vale-alimentação não entra na projeção. Salários e bônus com data entram na data registrada; sem data, o salário usa o dia de recebimento das premissas e o bônus não entra.</p></div>
  <div class="card"><h2>Registros de ${RY}</h2>${lista.map(i=>`<div class="li"><div>${RT[i.tipo]} · ${i.data?'recebido em '+fd(i.data):'sem data'}<small>${MESL[+i.mes.slice(5,7)-1]} de ${i.mes.slice(0,4)}${i.obs?' · '+E(i.obs):''}</small></div><div class="rt">${R(i.valor)}<button class="gh" data-on-click="h52" data-p52_1="${E(i.id)}">Editar</button><button class="x" aria-label="Excluir registro" data-on-click="h53" data-p53_1="${E(i.id)}">×</button></div></div>`).join('')||`<div class="empty">Nenhum registro em ${RY}.</div>`}</div>`}
 let RY=+Y;
@@ -1372,6 +1374,8 @@ let H={m:'',t:'',q:'',pg:0};
 function histL(all){const A=[...S.tx.map(t=>({id:t.id,d:t.data,v:-t.valor,t:t.desc||t.cat,c:t.cat,k:'tx'})),...S.incomes.map(i=>({id:i.id,d:i.data||i.mes+'-01',v:i.valor,t:i.obs||RT[i.tipo]||'Entrada',c:RT[i.tipo]||'Entrada',k:'in'}))];
  return A.filter(x=>all||((!H.m||x.d.slice(0,7)==H.m)&&(!H.t||(H.t=='in'?x.v>0:x.v<0))&&(!H.q||sem(x.t+' '+x.c).includes(sem(H.q))))).sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0)}
 function dlCsv(all){const q=v=>'"'+String(v).replace(/"/g,'""')+'"',L=histL(all);if(!L.length)return toast('Não há lançamentos para exportar.');dl('historico-'+T+'.csv','text/csv;charset=utf-8','\ufeffdata;tipo;descrição;categoria;valor\n'+L.map(x=>[x.d,x.v>0?'entrada':'saída',q(x.t),q(x.c),x.v.toFixed(2).replace('.',',')].join(';')).join('\n'));toast('CSV exportado.')}
+async function comCopia(fn){if(!await guardarAuto('antes de excluir'))return toast('Não consegui guardar uma cópia de segurança. Nada foi excluído.');fn()}
+function excluir(titulo,texto,fn){modal(titulo,texto,async()=>{if(!await guardarAuto('antes de excluir'))return toast('Não consegui guardar uma cópia de segurança. Nada foi excluído.');fn()},'Excluir')}
 function hDel(k,id){k=='tx'?delTx(id):delIncome(id)}
 function hist(){const L=histL(),ent=L.filter(x=>x.v>0).reduce((a,x)=>a+x.v,0),sai=-L.filter(x=>x.v<0).reduce((a,x)=>a+x.v,0),np=Math.max(1,Math.ceil(L.length/40)),p=Math.min(H.pg,np-1);let last='';
  const rows=L.slice(p*40,p*40+40).map(x=>{const h=x.d!=last?(last=x.d,`<div class="hd">${WD[P(x.d).getDay()]}, ${fd(x.d)}/${x.d.slice(0,4)}</div>`):'';return h+`<div class="hr"><span class="hi ${x.v>0?'in':'out'}" aria-hidden="true">${x.v>0?'↓':'↑'}</span><div class="ht">${E(x.t)}<small>${E(x.c)}</small></div><b class="${x.v>0?'good':''}">${x.v>0?'+':'−'}${R(Math.abs(x.v))}</b><button class="x" aria-label="Excluir" data-on-click="h114" data-p114_1="${E(x.k)}" data-p114_3="${E(x.id)}">×</button></div>`}).join('');
@@ -1575,7 +1579,7 @@ h16:(el,ev)=>{addBill()},
 h17:(el,ev)=>{cancelBill()},
 h18:(el,ev)=>{pay(el.dataset.p18_1,el.dataset.p18_3)},
 h19:(el,ev)=>{cancelDel()},
-h20:(el,ev)=>{delBill(el.dataset.p20_1)},
+h20:(el,ev)=>{comCopia(()=>delBill(el.dataset.p20_1))},
 h21:(el,ev)=>{editBill(el.dataset.p21_1)},
 h22:(el,ev)=>{askDel(el.dataset.p22_1)},
 h23:(el,ev)=>{const id=el.dataset.p23_1;if(cartaoTemParcelas(id)){toast('Este cartão tem parcelamentos lançados. Exclua os parcelamentos dele antes de remover o cartão.');return}BDC=id;render()},
@@ -1585,7 +1589,7 @@ h604:(el,ev)=>{CVIEW='lista';render()},
 h605:(el,ev)=>{CVIEW='detalhe';render()},
 h603:(el,ev)=>{ccStep(1)},
 h400:(el,ev)=>{BDC=null;render()},
-h401:(el,ev)=>{delCard(el.dataset.p401_1)},
+h401:(el,ev)=>{comCopia(()=>delCard(el.dataset.p401_1))},
 h402:(el,ev)=>{SB.tab=el.dataset.p402_1;render()},
 h24:(el,ev)=>{addCard()},
 h25:(el,ev)=>{addCompra()},
@@ -1599,16 +1603,16 @@ h32:(el,ev)=>{goM((+el.dataset.p32_1))},
 h33:(el,ev)=>{setV('mes')},
 h34:(el,ev)=>{setV('ano')},
 h35:(el,ev)=>{addMove()},
-h36:(el,ev)=>{delMove(el.dataset.p36_1)},
+h36:(el,ev)=>{excluir('Excluir movimento?','O guardar ou retirar planejado sai da projeção.',()=>delMove(el.dataset.p36_1))},
 h37:(el,ev)=>{F.p=el.dataset.p37_1;F.pg=0;render()},
 h38:(el,ev)=>{F.q=el.value;F.pg=0;render();const e=$('#sq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},
 h39:(el,ev)=>{F.c=el.value;F.pg=0;render()},
 h40:(el,ev)=>{if(el.value)bulkCat(el.value)},
 h41:(el,ev)=>{addTx()},
-h42:(el,ev)=>{delTx(el.dataset.p42_1)},
+h42:(el,ev)=>{excluir('Excluir lançamento?','O valor volta para o saldo da conta.',()=>delTx(el.dataset.p42_1))},
 h43:(el,ev)=>{colCat((+el.dataset.p43_1),el.value)},
 h44:(el,ev)=>{renCat((+el.dataset.p44_1),el.value)},
-h45:(el,ev)=>{delCat((+el.dataset.p45_1))},
+h45:(el,ev)=>{excluir('Excluir categoria?','Os lançamentos dela vão para Outros.',()=>delCat((+el.dataset.p45_1)))},
 h46:(el,ev)=>{addCat()},
 h47:(el,ev)=>{RY--;render()},
 h48:(el,ev)=>{RY++;render()},
@@ -1616,7 +1620,7 @@ h49:(el,ev)=>{addIncome()},
 h50:(el,ev)=>{cancelEdit()},
 h51:(el,ev)=>{set('renda',(+el.dataset.p51_1))},
 h52:(el,ev)=>{editIncome(el.dataset.p52_1)},
-h53:(el,ev)=>{delIncome(el.dataset.p53_1)},
+h53:(el,ev)=>{excluir('Excluir entrada?','Ela sai da lista de rendimentos.',()=>delIncome(el.dataset.p53_1))},
 h54:(el,ev)=>{set('rend',(+el.dataset.p54_1))},
 h55:(el,ev)=>{setAj(el.dataset.p55_1,el.checked?1:0,1)},
 h56:(el,ev)=>{setAj(el.dataset.p56_1,+el.value);el.previousElementSibling.textContent=el.value+'%'},
@@ -1647,7 +1651,7 @@ h79:(el,ev)=>{F.pg=(+el.dataset.p79_1);render()},
 h80:(el,ev)=>{F.pg=(+el.dataset.p80_1);render()},
 h81:(el,ev)=>{location.hash=el.dataset.p81_1},
 h82:(el,ev)=>{setOrc((+el.dataset.p82_1),el.value)},
-h83:(el,ev)=>{delMeta(el.dataset.p83_1)},
+h83:(el,ev)=>{excluir('Excluir meta?','A meta some. O dinheiro guardado não é alterado.',()=>delMeta(el.dataset.p83_1))},
 h84:(el,ev)=>{aporte(el.dataset.p84_1)},
 h85:(el,ev)=>{rel()},
 h86:(el,ev)=>{icsExport()},
@@ -1671,7 +1675,7 @@ h103:(el,ev)=>{WI={r:0,v:0,a:200};render()},
 h104:(el,ev)=>{togNeg((+el.dataset.p104_1))},
 h105:(el,ev)=>{setBanco(el.dataset.p105_1,el.value)},
 h606:()=>{S.vari=mediaVari();save();render();toast('Gasto variável ajustado pela média dos últimos 3 meses.')},
-h106:(el,ev)=>{delBanco(el.dataset.p106_1)},
+h106:(el,ev)=>{excluir('Excluir banco?','Ele sai da lista de saldos.',()=>delBanco(el.dataset.p106_1))},
 h107:(el,ev)=>{usarSoma()},
 h108:(el,ev)=>{addBanco()},
 h109:(el,ev)=>{rel(el.value)},
@@ -1679,7 +1683,7 @@ h110:(el,ev)=>{print()},
 h111:(el,ev)=>{$('#rp').remove()},
 h112:(el,ev)=>{recAdd(el.dataset.p112_1)},
 h113:(el,ev)=>{recIgn(el.dataset.p113_1)},
-h114:(el,ev)=>{hDel(el.dataset.p114_1,el.dataset.p114_3)},
+h114:(el,ev)=>{excluir('Excluir lançamento?','O valor volta para o saldo da conta.',()=>hDel(el.dataset.p114_1,el.dataset.p114_3))},
 h115:(el,ev)=>{H.t=el.dataset.p115_1;H.pg=0;render()},
 h116:(el,ev)=>{H.m=el.value;H.pg=0;render()},
 h117:(el,ev)=>{H.q=el.value;H.pg=0;render();const e=$('#hq');e.focus();e.setSelectionRange(e.value.length,e.value.length)},
