@@ -104,8 +104,26 @@ async function preparar(p, extra='') {
       await preparar(p, `S.foco=['cartoes']`);
       await p.evaluate(() => { location.hash = 'geral'; });
       await p.waitForTimeout(200);
-      const temCategoria = await p.evaluate(() => document.body.innerText.includes('Para onde foi o mês'));
+      const temCategoria = await p.evaluate(() => document.body.innerText.toLowerCase().includes('para onde foi o mês'));
       ok('Início com foco em cartões esconde "Para onde foi o mês"', !temCategoria);
+      await p.close();
+    }
+
+    // 8. Cada foco mostra o card certo no Início
+    for (const [foco, titulo, presente] of [
+      [['cartoes'], 'Faturas em aberto', true],
+      [['planejar'], 'Dívidas e metas', true],
+      [['invest'], 'Reserva e rendimento', true],
+      [['mes'], 'Mês a mês', true],
+      [['invest'], 'Faturas em aberto', false],
+    ]) {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.foco=${JSON.stringify(foco)}`);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      const tem = await p.evaluate(t => document.body.innerText.toLowerCase().includes(t.toLowerCase()), titulo);
+      ok(`foco ${JSON.stringify(foco)} ${presente ? 'mostra' : 'não mostra'} "${titulo}"`, tem === presente);
+      ok(`foco ${JSON.stringify(foco)} sem erro de página`, p.erros.length === 0, p.erros.join(' | '));
       await p.close();
     }
 

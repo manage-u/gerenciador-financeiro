@@ -155,7 +155,7 @@ html[data-ui="aurora"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);
 .foco-ini .stats .st:first-child :is(label,small){color:var(--mu);opacity:1}
 .foco-ini .stats .st:first-child :is(b,input,.good,.bad,.mu){color:var(--ink)}
 .sv-r+input{font-size:12px!important;font-weight:600!important;opacity:.7;margin-top:0!important}
-.sv-r{display:block;font-size:20px;font-weight:700;letter-spacing:-.02em;text-transform:none;margin:2px 0 0;padding:2px 0}
+.sv-r{display:block;font-size:clamp(15px,4.6vw,20px);overflow-wrap:anywhere;font-weight:700;letter-spacing:-.02em;text-transform:none;margin:2px 0 0;padding:2px 0}
 </style>
 <script>try{var K0='gf-azim-v1',o=JSON.parse(localStorage.getItem(K0)||'{}'),h=document.documentElement,c=localStorage.getItem(K0+'-css');if(c)h.style.cssText=c;if(o.enc)h.classList.add('locked');h.dataset.ui=o.ui||'neo';h.dataset.theme=o.tema||(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'hibrido');if(o.aj){if(o.aj.dest===0)h.classList.add('nodest');if(o.aj.mov===0)h.classList.add('nomov')}}catch(e){}</script>
 <style>
@@ -543,7 +543,7 @@ html[data-ui="lime"] .hd,html[data-ui="mono"] .hd,html[data-ui="noir"] .hd{backg
  html[data-ui="lime"] #nv .nv-add{background:var(--fe);color:#0b0b0b;box-shadow:0 0 0 4px #0b0d10,0 10px 24px -8px rgba(0,0,0,.5)}
  #nv .nv-gap{display:block;min-width:0}
  #nv button{min-width:0;min-height:64px;padding:6px 2px;font-size:11px;justify-content:center;border-radius:14px}
- #nv button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;text-align:center}
+ #nv button span{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.15;font-size:clamp(10px,2.6vw,11px);text-align:center}
  #nv button svg.ic{width:23px;height:23px}
  #fab{display:none}
  .wr aside.card{order:2}
@@ -939,6 +939,12 @@ function donut(map){const e=Object.entries(map).sort((a,b)=>b[1]-a[1]),t=e.reduc
 function tiles(map){const e=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,6),t=e.reduce((a,x)=>a+x[1],0);if(!t)return '<div class="empty">Nenhum gasto registrado neste período.</div>';
  return `<div class="tls">${e.map(([c,v],i)=>`<div class="tl ${i==0?'big':''}" style="flex:${Math.max(.6,v/t*6)} 1 ${i==0?'100%':'90px'};--tc:${cc(c)}"><small>${E(c)}</small><b>${Math.round(v/t*100)}%</b><em>${R0(v)}</em></div>`).join('')}</div>`}
 function boasVindas(){return `<section class="card boas" aria-labelledby="bv-t"><p class="bv-kick">Meu caixa</p><h2 id="bv-t" class="bv-h">Bem-vindo</h2><p class="note bv-p">Controle o dinheiro do mês sem planilha. Três coisas para começar:</p><ol class="bv-l"><li><b>Lance um gasto em segundos</b><span>Toque no + para registrar algo agora.</span></li><li><b>Cadastre contas e cartões uma vez</b><span>O app avisa os vencimentos e mostra o que já foi pago.</span></li><li><b>Seus dados ficam neste aparelho</b><span>Faça backup em Seus dados para não perder nada.</span></li></ol><label class="fld bv-nome">Como posso te chamar? <small>(opcional)</small><input id="bvn" value="${E(S.meuNome||'')}" placeholder="Seu primeiro nome" maxlength="40"></label><fieldset class="bv-foco"><legend>O que você quer controlar? <small>(opcional, pode mudar depois)</small></legend>${FOCOS.map(([f,l])=>`<label class="chk"><input type="checkbox" name="foco" value="${f}" ${S.foco.includes(f)?'checked':''}> ${l}</label>`).join('')}</fieldset><div class="row bv-acts"><button class="pri" data-on-click="h607">Começar</button></div></section>`}
+function cardsH(){const L=invoiceList().filter(v=>stOf(v)!='paga').sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:0).slice(0,4);
+ return `<div class="card"><h2>Faturas em aberto</h2>${L.map(v=>`<div class="tm"><span class="dd">${fd(v.due)}</span><div>${E(v.cardName)}<small>Fatura de ${refLabel(v.ref)} · ${stOf(v)}</small></div><div class="rt">${R(v.total)}</div></div>`).join('')||'<div class="empty">Nenhuma fatura aberta. Registre compras na aba Cartões para acompanhar aqui.</div>'}</div>`}
+function planH(){const dv=[...S.debts].sort((x,y)=>y.saldo*y.taxa-x.saldo*x.taxa).slice(0,3),mt=S.metas.slice(0,3);
+ return `<div class="card"><h2>Dívidas e metas</h2>${dv.map(d=>`<div class="tm"><div>${E(d.nome)}<small>juros de ${R0(d.saldo*d.taxa/100)} por mês</small></div><div class="rt bad">${R(d.saldo)}</div></div>`).join('')}${mt.map(m=>{const pc=m.alvo>0?Math.min(100,Math.round(m.atual/m.alvo*100)):0;return `<div class="tm"><div>${E(m.nome)}<small>${pc}% de ${R0(m.alvo)}</small></div><div class="rt">${R(m.atual)}</div></div>`}).join('')}${!dv.length&&!mt.length?'<div class="empty">Nenhuma dívida ou meta cadastrada. Use a aba Dívidas ou Plano.</div>':''}</div>`}
+function invH(){const rm=S.guardado*S.rend/1200;
+ return `<div class="card"><h2>Reserva e rendimento</h2><div class="stats"><div class="st"><label>Guardado</label><b>${R0(S.guardado)}</b></div><div class="st"><label>Rende por mês</label><b class="good">${R0(rm)}</b><small>estimado a ${S.rend}% ao ano</small></div></div><p class="note">Estimativa com a taxa informada em Premissas. Não é garantia de rendimento.</p></div>`}
 function inicioFoco(){
  if(!S.foco||!S.foco.length)return '';
  const I=[];
@@ -950,14 +956,21 @@ function inicioFoco(){
 }
 function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.data)==mk(T)),tot=gm.reduce((a,t)=>a+t.valor,0),o30=opens(dPlus(30)),t30=o30.reduce((a,o)=>a+o.b.valor,0),u=S.ui||'neo',D=evoData(6),cu=D[D.length-1],pat=S.conta+S.guardado,h=new Date().getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite',line=u=='mono'||u=='noir',map=sumBy(gm),hj=hoje(),
  dias=d=>{const n=Math.round((P(d)-P(T))/864e5);return n<0?'atrasada':n==0?'hoje':n==1?'amanhã':'em '+n+' dias'};
+ const mesOn=!S.foco||!S.foco.length||S.foco.includes('mes');
+ const extras=[];
+ if(S.foco&&S.foco.includes('cartoes'))extras.push(cardsH());
+ if(S.foco&&S.foco.includes('planejar'))extras.push(planH());
+ if(S.foco&&S.foco.includes('invest'))extras.push(invH());
+ if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
  return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
   <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${S.conta}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${S.guardado}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
   <div class="row hb"><button class="pri" data-on-click="h13">+ Novo gasto</button><button class="gh" data-on-click="h14">Contas</button><button class="gh" data-on-click="h15">Projeção</button></div></div>
  <div class="kp" style="grid-area:kpi"><div><label>Entrou em ${MES[+T.slice(5,7)-1]}</label><b class="good">${R0(cu.e)}</b></div><div><label>Saiu em ${MES[+T.slice(5,7)-1]}</label><b>${R0(tot)}</b></div><div><label>A pagar em 30 dias</label><b class="${t30?'bad':''}">${R0(t30)}</b><small>${o30.length} conta${o30.length==1?'':'s'}</small></div><div><label>Previsão de fechamento</label><b class="${cu.e&&hj.prev>cu.e?'bad':''}">${R0(hj.prev)}</b><small>gastando no ritmo atual</small></div><div class="ec">${ecoLine(econ())}</div></div>
- <div class="card" style="grid-area:evo"><div class="ch"><h2>Mês a mês</h2><div class="lgd"><span><i class="e"></i>Entrou</span><span><i class="g"></i>Saiu</span></div></div>${line?evoLine(D):evoBars(D)}<p class="note" style="margin:10px 0 0">${cu.e>=cu.g?'Este mês você está sobrando '+R0(cu.e-cu.g)+'.':'Este mês os gastos passam das entradas em '+R0(cu.g-cu.e)+'.'}</p></div>
- ${!S.foco||!S.foco.length||S.foco.includes('mes')?`<div class="card" style="grid-area:cat"><h2>Para onde foi o mês</h2>${u=='mono'||u=='lime'?tiles(map):donut(map)}</div>`:''}
+ ${mesOn?`<div class="card" style="grid-area:evo"><div class="ch"><h2>Mês a mês</h2><div class="lgd"><span><i class="e"></i>Entrou</span><span><i class="g"></i>Saiu</span></div></div>${line?evoLine(D):evoBars(D)}<p class="note" style="margin:10px 0 0">${cu.e>=cu.g?'Este mês você está sobrando '+R0(cu.e-cu.g)+'.':'Este mês os gastos passam das entradas em '+R0(cu.g-cu.e)+'.'}</p></div>`:''}
+ ${mesOn?`<div class="card" style="grid-area:cat"><h2>Para onde foi o mês</h2>${u=='mono'||u=='lime'?tiles(map):donut(map)}</div>`:''}
+ ${extras.join('')}
  <div class="card" style="grid-area:prox"><h2>Próximos vencimentos</h2>${o30.slice(0,5).map(o=>`<div class="tm ${o.date<T?'late':''}"><span class="dd">${fd(o.date)}</span><div>${E(o.b.nome)}<small>${dias(o.date)}</small></div><div class="rt ${o.date<T?'bad':''}">${R(o.b.valor)}</div></div>`).join('')||'<div class="empty">Nada vence nos próximos 30 dias. Cadastre suas contas na aba Contas.</div>'}</div>
  </section>`}
 
