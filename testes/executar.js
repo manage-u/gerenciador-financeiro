@@ -1,0 +1,150 @@
+// Testes de fumaça do Meu caixa (Playwright). Uso: node testes/executar.js
+// Sobe um servidor local com o index.html da raiz e roda os cenários abaixo.
+const { chromium, devices } = require('playwright');
+const { spawn } = require('child_process');
+const path = require('path');
+
+const PORTA = 8797;
+const RAIZ = path.join(__dirname, '..');
+const TELAS = ['geral','contas','cartoes','gastos','hist','plano','dividas','calc','rend','investir','horizonte','config','sobre','escrever'];
+const resultados = [];
+const ok = (nome, cond, extra='') => { resultados.push({ nome, passou: !!cond, extra }); };
+
+async function novaPagina(b, vp) {
+  const p = await (await b.newContext(vp)).newPage();
+  p.erros = [];
+  p.on('pageerror', e => p.erros.push(e.message));
+  return p;
+}
+async function preparar(p, extra='') {
+  await p.goto(`http://127.0.0.1:${PORTA}/index.html#geral`, { waitUntil: 'load' });
+  await p.evaluate(() => localStorage.clear());
+  await p.reload({ waitUntil: 'load' });
+  await p.evaluate(e => { S.boas = true; S.conta = 3000; S.renda = 5000; S.vari = 900; S.guardado = 8000; S.rend = 10; eval(e); render(); }, extra);
+}
+
+(async () => {
+  const srv = spawn('python3', ['-m', 'http.server', String(PORTA)], { cwd: RAIZ, stdio: 'ignore' });
+  await new Promise(r => setTimeout(r, 800));
+  const b = await chromium.launch();
+  try {
+    // 1. Todas as telas abrem sem erro, no celular e no desktop, sem rolagem horizontal
+    for (const [nome, vp] of [['celular', devices['iPhone 13']], ['desktop', { viewport: { width: 1366, height: 800 } }]]) {
+      const p = await novaPagina(b, vp);
+      await preparar(p);
+      for (const t of TELAS) { await p.evaluate(x => { location.hash = x; }, t); await p.waitForTimeout(150); }
+      const sobra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      ok(`telas sem erro (${nome})`, p.erros.length === 0, p.erros.join(' | '));
+      ok(`sem rolagem horizontal (${nome})`, sobra === 0, `sobra ${sobra}px`);
+      await p.close();
+    }
+
+    // 2. Horizonte: rótulos novos e média dos últimos 3 meses
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      await p.evaluate(() => { location.hash = 'horizonte'; });
+      await p.waitForTimeout(300);
+      const txt = await p.evaluate(() => document.body.innerText);
+      ok('horizonte: rótulo de patrimônio com mês/ano', /patrimônio em [a-zç]{3}\/\d{4}/i.test(txt));
+      ok('horizonte: rótulo "Só a conta" removido', !txt.includes('Só a conta'));
+      ok('horizonte: sugestão de média presente', txt.includes('Média dos últimos 3 meses'));
+      await p.close();
+    }
+
+    // 3. Card "Em conta" mostra valor formatado em R$
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(200);
+      const f = await p.evaluate(() => (document.querySelector('.sv-r') || {}).textContent || '');
+      ok('"Em conta" formatado em R$', /R\$/.test(f), `texto: "${f}"`);
+      await p.close();
+    }
+
+    // 4. Barra inferior: rótulos não cortados com fonte maior (simulada em 135%)
+    for (const foco of [[], ['mes'], ['planejar'], ['invest']]) {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.foco=${JSON.stringify(foco)}`);
+      await p.addStyleTag({ content: '#nv button{font-size:14.85px!important}' });
+      await p.waitForTimeout(150);
+      const cortados = await p.evaluate(() => [...document.querySelectorAll('#nv button')].filter(el => {
+        const rg = document.createRange(); rg.selectNodeContents(el);
+        const t = rg.getBoundingClientRect(), bx = el.getBoundingClientRect();
+        return el.scrollWidth > el.clientWidth + 1 || t.right > bx.right + 1 || t.left < bx.left - 1;
+      }).map(el => el.innerText.trim()));
+      ok(`barra inferior sem corte com foco ${JSON.stringify(foco)}`, cortados.length === 0, cortados.join(', '));
+      await p.close();
+    }
+
+    // 5. Excluir lançamento pede confirmação e cria cópia antes de apagar
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.tx=[{id:'t1',data:new Date().toISOString().slice(0,10),valor:50,cat:'Outros',desc:'Teste'}]`);
+      await p.evaluate(() => { location.hash = 'gastos'; });
+      await p.waitForTimeout(200);
+      const antes = await p.evaluate(() => S.tx.length);
+      await p.evaluate(() => { const bt = document.querySelector('[data-on-click="h42"]'); if (bt) bt.click(); });
+      await p.waitForTimeout(200);
+      const pediu = await p.evaluate(() => !!document.querySelector('.md'));
+      ok('excluir lançamento pede confirmação', pediu);
+      const naoApagouAinda = await p.evaluate(() => S.tx.length) === antes;
+      ok('lançamento não some antes de confirmar', naoApagouAinda);
+      await p.evaluate(() => { const ok = document.querySelector('.md [data-ok]'); if (ok) ok.click(); });
+      await p.waitForTimeout(400);
+      const apagou = await p.evaluate(() => S.tx.length);
+      ok('lançamento sai após confirmar', apagou === antes - 1, `antes ${antes}, depois ${apagou}`);
+      await p.close();
+    }
+
+    // 7. Início: foco sem "mês" esconde o card de gastos por categoria
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.foco=['cartoes']`);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(200);
+      const temCategoria = await p.evaluate(() => document.body.innerText.toLowerCase().includes('para onde foi o mês'));
+      ok('Início com foco em cartões esconde "Para onde foi o mês"', !temCategoria);
+      await p.close();
+    }
+
+    // 8. Cada foco mostra o card certo no Início
+    for (const [foco, titulo, presente] of [
+      [['cartoes'], 'Faturas em aberto', true],
+      [['planejar'], 'Dívidas e metas', true],
+      [['invest'], 'Reserva e rendimento', true],
+      [['mes'], 'Mês a mês', true],
+      [['invest'], 'Faturas em aberto', false],
+    ]) {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.foco=${JSON.stringify(foco)}`);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      const tem = await p.evaluate(t => document.body.innerText.toLowerCase().includes(t.toLowerCase()), titulo);
+      ok(`foco ${JSON.stringify(foco)} ${presente ? 'mostra' : 'não mostra'} "${titulo}"`, tem === presente);
+      ok(`foco ${JSON.stringify(foco)} sem erro de página`, p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 6. Versão do app coerente com a aba Versões
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const ver = await p.evaluate(() => ({ app: VER, ultima: VERS[0].v }));
+      ok('versão do app coincide com a primeira entrada de Versões', ver.app === ver.ultima, JSON.stringify(ver));
+      await p.close();
+    }
+  } finally {
+    await b.close();
+    srv.kill();
+  }
+
+  let falhas = 0;
+  for (const r of resultados) {
+    console.log(`${r.passou ? 'OK   ' : 'FALHA'} ${r.nome}${r.extra && !r.passou ? ' — ' + r.extra : ''}`);
+    if (!r.passou) falhas++;
+  }
+  console.log(`\n${resultados.length - falhas}/${resultados.length} passaram`);
+  process.exit(falhas ? 1 : 0);
+})();

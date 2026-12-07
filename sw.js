@@ -1,10 +1,10 @@
-const V='meu-caixa-v0.18.3',CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/pdfjs/pdf.mjs','vendor/pdfjs/pdf.worker.mjs','vendor/pdfjs/cmaps/UniJIS-UCS2-H.bcmap','vendor/fonts/hanken-300.woff2','vendor/fonts/hanken-400.woff2','vendor/fonts/hanken-500.woff2','vendor/fonts/hanken-600.woff2','vendor/fonts/hanken-700.woff2','vendor/fonts/hanken-800.woff2','vendor/fonts/caveat-500.woff2','vendor/fonts/caveat-700.woff2'];
+const V='meu-caixa-v0.19.0',CORE=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','vendor/pdfjs/pdf.mjs','vendor/pdfjs/pdf.worker.mjs','vendor/pdfjs/cmaps/UniJIS-UCS2-H.bcmap','vendor/fonts/hanken-300.woff2','vendor/fonts/hanken-400.woff2','vendor/fonts/hanken-500.woff2','vendor/fonts/hanken-600.woff2','vendor/fonts/hanken-700.woff2','vendor/fonts/hanken-800.woff2','vendor/fonts/caveat-500.woff2','vendor/fonts/caveat-700.woff2'];
 // A nova versão NÃO assume sozinha: fica "esperando" até o usuário escolher "Atualizar agora" (mensagem SKIP_WAITING).
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)))});
 // Novidades desta versão: o app pede (NOTAS) para mostrar no aviso e na aba Versões antes de a atualização ser aceita.
-const NOTAS={versao:'0.18.3',
- resumo:['Horizonte de saldo: gasto variável sugerido pela média dos últimos 3 meses','Horizonte passa a cobrir pelo menos 12 meses'],
- itens:['Horizonte de saldo: gasto variável sugerido pela média dos últimos 3 meses','Horizonte passa a cobrir pelo menos 12 meses','Rótulo "Só a conta" trocado por "Conta com o plano"']};
+const NOTAS={versao:'0.19.0',
+ resumo:['Boas-vindas, foco e Início que se adapta ao uso','Aurora, novo tema escuro e roxo','Horizonte de saldo mais claro e 12 meses'],
+ itens:['Boas-vindas na primeira abertura, com nome opcional e escolha de foco','Início muda conforme o foco escolhido','Novo tema Aurora','Horizonte de saldo: média dos últimos 3 meses e 12 meses','Confirmação e cópia de segurança antes de excluir itens']};
 self.addEventListener('message',e=>{if(!e.data)return;if(e.data.type==='SKIP_WAITING')self.skipWaiting();if(e.data.type==='NOTAS'&&e.source)e.source.postMessage({type:'NOTAS',...NOTAS})});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('meu-caixa-')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
