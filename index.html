@@ -695,7 +695,7 @@ let lastAct=Date.now(),hiddenAt=0;
 setInterval(()=>{const m=lockMin();if(KEY&&m>0&&Date.now()-lastAct>m*60000)lockNow()},20000);
 document.addEventListener('visibilitychange',()=>{if(!KEY)return;if(document.hidden){hiddenAt=Date.now();if(lockMin()==0)lockNow()}else{const m=lockMin();if(hiddenAt&&m>=0&&Date.now()-hiddenAt>=m*60000)lockNow();hiddenAt=0;lastAct=Date.now()}});
 /* ===== fim v0.14 ===== */
-const save=()=>{CATS=S.cats.map(x=>x.n);S.um=new Date().toISOString();try{persist()}catch(e){toast('Não consegui salvar neste navegador. Baixe um backup agora.')}};
+const save=()=>{CATS=S.cats.map(x=>x.n);S.conta=cent(S.conta);S.guardado=cent(S.guardado);S.um=new Date().toISOString();try{persist()}catch(e){toast('Não consegui salvar neste navegador. Baixe um backup agora.')}};
 function norm(){
  if(!S.cats)S.cats=DC.map((n,i)=>({n,c:CC[i]}));
  ['cards','installments','incomes','moves','bills','tx'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
@@ -818,7 +818,8 @@ async function undoImp(){let p;try{p=JSON.parse(localStorage.getItem(K+'-prev'))
  applyTheme();render();toast('Dados anteriores recuperados.')}
 try{const o0=JSON.parse(localStorage.getItem(K)||'{}');if(o0&&o0.enc===1){ENV=o0;LOCKED=true}}catch(e){}
 S=LOCKED?clean({}):clean(readLS());norm();if(!LOCKED)applyTheme();if(!LOCKED)autoDiario();
-const set=(k,v)=>{S[k]=+v||0;save();render()};
+const cent=x=>Math.round((+x||0)*100)/100;
+const set=(k,v)=>{S[k]=cent(v);save();render()};
 const opt=s=>CATS.map(c=>`<option ${c==s?'selected':''}>${E(c)}</option>`).join('');
 const fld=(k,l,st)=>`<label class="fld">${l}<input type="number" step="${st||'any'}" value="${S[k]}" data-on-change="h10" data-p10_1="${E(k)}"></label>`;
 
@@ -964,7 +965,7 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
  return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
-  <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${S.conta}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${S.guardado}" data-on-change="h12" aria-label="Valor guardado"></label></div>
+  <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${cent(S.conta)}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${cent(S.guardado)}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
   <div class="row hb"><button class="pri" data-on-click="h13">+ Novo gasto</button><button class="gh" data-on-click="h14">Contas</button><button class="gh" data-on-click="h15">Projeção</button></div></div>
  <div class="kp" style="grid-area:kpi"><div><label>Entrou em ${MES[+T.slice(5,7)-1]}</label><b class="good">${R0(cu.e)}</b></div><div><label>Saiu em ${MES[+T.slice(5,7)-1]}</label><b>${R0(tot)}</b></div><div><label>A pagar em 30 dias</label><b class="${t30?'bad':''}">${R0(t30)}</b><small>${o30.length} conta${o30.length==1?'':'s'}</small></div><div><label>Previsão de fechamento</label><b class="${cu.e&&hj.prev>cu.e?'bad':''}">${R0(hj.prev)}</b><small>gastando no ritmo atual</small></div><div class="ec">${ecoLine(econ())}</div></div>
@@ -1257,7 +1258,7 @@ function setOrc(i,v){const n=S.cats[i].n;v=+v;if(v>0)S.orc[n]=v;else delete S.or
 function addMeta(){const nome=$('#mn').value.trim(),alvo=+$('#ma').value,atual=+$('#mi').value||0,prazo=$('#mp').value;if(!nome||!(alvo>0))return $('#mn').focus();S.metas.push({id:uid(),nome,alvo,atual,prazo:okD(prazo)?prazo:''});save();render()}
 function aporte(id){const i=$('#ap'+id),v=+i.value,m=S.metas.find(x=>x.id==id);if(!m||!(v>0))return i.focus();m.atual+=v;save();render();toast('Aporte registrado na meta.')}
 function delMeta(id){S.metas=S.metas.filter(x=>x.id!=id);save();render()}
-function ajSaldo(){const v=$('#sr').value;if(v==='')return $('#sr').focus();S.conta=+v;save();render();toast('Saldo ajustado.')}
+function ajSaldo(){const v=$('#sr').value;if(v==='')return $('#sr').focus();S.conta=cent(v);save();render();toast('Saldo ajustado.')}
 const mRest=p=>{if(!p)return 0;const a=new Date(),b=P(p);return Math.max(1,(b.getFullYear()-a.getFullYear())*12+b.getMonth()-a.getMonth())};
 function alertas(){const a=[],o7=opens(dPlus(7));
  if(o7.length)a.push(['w',`${o7.length} conta${o7.length>1?'s':''} para pagar até a próxima semana: ${R0(o7.reduce((x,o)=>x+o.b.valor,0))}`,'contas']);
@@ -1329,7 +1330,7 @@ function pnCard(){const D=mesesN(6).map(m=>{const t=S.tx.filter(x=>mk(x.data)==m
 function addBanco(){const n=$('#bkn').value.trim(),v=+$('#bkv').value||0;if(!n)return $('#bkn').focus();S.bancos.push({id:uid(),nome:n,saldo:v});save();render()}
 function setBanco(id,v){const b=S.bancos.find(x=>x.id==id);if(b){b.saldo=+v||0;save();render()}}
 function delBanco(id){S.bancos=S.bancos.filter(x=>x.id!=id);save();render()}
-function usarSoma(){S.conta=S.bancos.reduce((a,b)=>a+b.saldo,0);save();render();toast('Saldo em conta atualizado.')}
+function usarSoma(){S.conta=cent(S.bancos.reduce((a,b)=>a+b.saldo,0));save();render();toast('Saldo em conta atualizado.')}
 function bancosCard(){const sm=S.bancos.reduce((a,b)=>a+b.saldo,0),df=sm-S.conta;
  return `<div class="card" style="margin-top:20px"><h2>Minhas contas</h2><p class="note" style="margin:0 0 12px">Registre o saldo de cada banco ou carteira. Os lançamentos continuam descontando do saldo em conta geral; aqui você confere onde o dinheiro está.</p>${S.bancos.map(b=>`<div class="li"><div>${E(b.nome)}</div><div class="rt"><input type="number" step="0.01" value="${b.saldo}" style="width:130px" aria-label="Saldo de ${E(b.nome)}" data-on-change="h105" data-p105_1="${E(b.id)}"><button class="x" aria-label="Excluir conta" data-on-click="h106" data-p106_1="${E(b.id)}">×</button></div></div>`).join('')}
  ${S.bancos.length?`<p class="note">Soma das contas: <b>${R(sm)}</b> · saldo em conta no app: <b>${R(S.conta)}</b>${df?` · diferença de ${R(df)}`:' · batendo'}.</p>${df?'<div class="row"><button class="gh" data-on-click="h107">Usar a soma como saldo em conta</button></div>':''}`:''}

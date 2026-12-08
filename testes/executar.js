@@ -63,6 +63,17 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 3b. Saldo com centavos não mostra ruído de ponto flutuante
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.conta=0.1+0.88`);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      const v = await p.evaluate(() => document.querySelector('input[data-on-change="h11"]').value);
+      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0.98', `valor: "${v}"`);
+      await p.close();
+    }
+
     // 4. Barra inferior: rótulos não cortados com fonte maior (simulada em 135%)
     for (const foco of [[], ['mes'], ['planejar'], ['invest']]) {
       const p = await novaPagina(b, devices['iPhone 13']);
