@@ -626,7 +626,7 @@ const K='gf-azim-v1',VER='0.18.2';
 var UPDN=null; // novidades da versão pendente (vêm do service worker novo)
 const UPD={reg:null,aceito:false};
 const DT=[['cheque','Cheque especial'],['rotativo','Rotativo do cartão'],['emprestimo','Empréstimo pessoal'],['financ','Financiamento'],['parcelado','Compra parcelada com juros'],['outra','Outra']];
-let S={conta:0,guardado:0,renda:0,dia:1,vari:0,aporte:0,rend:10.5,hz:12,cdi:14.5,ipca:4.5,cdb:100,lci:90,spr:6,ini:0,apm:0,prz:24,bills:[],tx:[],moves:[],cards:[],installments:[],incomes:[],faturasPagas:{},orc:{},metas:[],regras:[],neg:[],bancos:[],semRec:[],meuNome:'',priv:0,debts:[],dvx:0,notas:[],boas:false,foco:[]};
+let S={conta:0,guardado:0,renda:0,dia:1,vari:0,aporte:0,rend:10.5,hz:12,cdi:14.5,ipca:4.5,cdb:100,lci:90,spr:6,ini:0,apm:0,prz:24,bills:[],tx:[],moves:[],cards:[],installments:[],incomes:[],faturasPagas:{},orc:{},metas:[],regras:[],neg:[],bancos:[],semRec:[],meuNome:'',priv:0,debts:[],dvx:0,notas:[],boas:false,avisos:false,foco:[]};
 const DEF=JSON.parse(JSON.stringify(S));
 /* ===== v0.14: criptografia (AES-256-GCM, chave via PBKDF2-SHA256) ===== */
 let KEY=null,VAULT=null,LOCKED=false,ENV=null,PEND=null,BUSY=false,FAILS=0;
@@ -738,7 +738,7 @@ function fixIds(r){
 function clean(o){o=o&&typeof o=='object'&&!Array.isArray(o)?o:{};const r=JSON.parse(JSON.stringify(DEF));
  Object.keys(DEF).forEach(k=>{if(typeof DEF[k]=='number'&&o[k]!=null&&o[k]!==''&&Number.isFinite(+o[k]))r[k]=+o[k]});
  r.tema=THEMES.some(t=>t[0]==o.tema)?o.tema:(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'hibrido');
- r.ui=['neo','mono','lime','noir','aurora'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
+ r.avisos=o.avisos===true;r.ui=['neo','mono','lime','noir','aurora'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
  const hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||''),CK=['bg','ink','ac','fe','bl','wn'];
  r.cores={};THEMES.forEach(([k])=>{const c=o.cores&&o.cores[k];if(c&&typeof c=='object'){const q={};CK.forEach(f=>{if(hexOk(c[f]))q[f]=c[f]});r.cores[k]=q}});
  r.custom=o.custom&&CK.every(f=>hexOk(o.custom[f]))?CK.reduce((a,f)=>(a[f]=o.custom[f],a),{}):null;
@@ -1245,7 +1245,7 @@ function config(){const c=eff(S.tema),A=S.aj,nm=UIP[S.ui]?UIS.find(u=>u[0]==S.ui
  <div class="card"><h2>Tema por imagem</h2><p class="note" style="margin:0 0 14px">Envie um print, foto ou paleta. O app extrai as cores principais e monta um tema com contraste seguro. O estilo em relevo continua; muda só a paleta.</p><div class="row"><button class="gh" data-on-click="h62">Escolher imagem</button><input id="ti" type="file" accept="image/*" hidden data-on-change="h63"></div>
  ${TMP?`<div class="row" style="margin-top:16px;align-items:center">${['bg','ink','ac','fe','bl'].map(f=>`<span class="dot lg2" style="background:${TMP[f]}" data-tip="${f}"></span>`).join('')}<button class="pri" data-on-click="h64">Aplicar tema</button><button class="gh" data-on-click="h65">Descartar</button></div>`:''}</div>
  <div class="card"><h2>Forma e movimento</h2><div class="row">${sl('relevo','Relevo',0,150)}${sl('raio','Arredondamento',0,150)}${sl('brilho','Brilho',0,200)}</div>${tg('dest','Card de destaque','Primeiro indicador de cada tela com a cor do card principal.')}${tg('mov','Movimento suave','Transições e elevação ao passar o mouse.')}<div class="row" style="margin-top:14px"><button class="gh" data-on-click="h66">Restaurar forma</button></div></div>
- ${focoCard()}${catCard()}${appCard()}<div class="card" ><h2>Seus dados</h2><p class="note" style="margin:0 0 14px">${backupInfo()}</p><div class="row" style="margin-bottom:10px"><button class="pri" data-on-click="h67">Baixar backup (.json)</button>${KEY?'':'<button class="gh" data-on-click="h68">Backup com senha</button>'}<button class="gh" data-on-click="h69">Compartilhar backup</button><button class="gh" data-on-click="h70">Restaurar de arquivo</button><input id="fi" type="file" accept=".json,application/json" hidden data-on-change="h71">${hasPrev()?'<button class="gh" data-on-click="h72">Desfazer última troca</button>':''}<button class="gh" data-on-click="h73">Backup em texto</button><button class="gh" data-on-click="h74">Restaurar do texto</button><button class="gh" data-on-click="h75">Exportar histórico (CSV)</button><button class="gh" data-on-click="h76">Carregar exemplo</button><button class="gh" data-on-click="h161">Rever boas-vindas</button></div>${autoCard()}
+ ${avisosCard()}${focoCard()}${catCard()}${appCard()}<div class="card" ><h2>Seus dados</h2><p class="note" style="margin:0 0 14px">${backupInfo()}</p><div class="row" style="margin-bottom:10px"><button class="pri" data-on-click="h67">Baixar backup (.json)</button>${KEY?'':'<button class="gh" data-on-click="h68">Backup com senha</button>'}<button class="gh" data-on-click="h69">Compartilhar backup</button><button class="gh" data-on-click="h70">Restaurar de arquivo</button><input id="fi" type="file" accept=".json,application/json" hidden data-on-change="h71">${hasPrev()?'<button class="gh" data-on-click="h72">Desfazer última troca</button>':''}<button class="gh" data-on-click="h73">Backup em texto</button><button class="gh" data-on-click="h74">Restaurar do texto</button><button class="gh" data-on-click="h75">Exportar histórico (CSV)</button><button class="gh" data-on-click="h76">Carregar exemplo</button><button class="gh" data-on-click="h161">Rever boas-vindas</button></div>${autoCard()}
  <textarea id="bk" placeholder="Os dados ficam salvos neste navegador. Para guardar uma cópia, gere o backup e cole o texto num lugar seguro; para restaurar, cole aqui e use “Restaurar do texto”."></textarea></div>`}
 const pgSlice=a=>{const np=Math.max(1,Math.ceil(a.length/10)),p=Math.min(F.pg||0,np-1);return a.slice(p*10,p*10+10)};
 function pager(n){const np=Math.ceil(n/10);if(np<2)return '';const p=Math.min(F.pg||0,np-1),ix=[];for(let i=0;i<np;i++)if(i==0||i==np-1||Math.abs(i-p)<=1)ix.push(i);
@@ -1451,6 +1451,26 @@ function fechaMais(){const o=$('#ms');if(!o)return;o.classList.remove('on');setT
 /* instalar como app */
 let DIP=null;const STANDALONE=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 function instalar(){if(!DIP)return;DIP.prompt();DIP.userChoice.finally(()=>{DIP=null;if(location.hash.slice(1)=='config')render()})}
+function avisosCard(){const pm=('Notification' in window)?Notification.permission:'indisponivel';
+ const est=S.avisos&&pm==='granted'?'Ligados':'Desligados';
+ const txt=pm==='indisponivel'?'Este navegador não oferece notificações.':pm==='denied'?'As notificações estão bloqueadas no navegador. Libere nas configurações do site para ligar os avisos.':'';
+ return `<div class="card"><h2>Avisos</h2><p class="note" style="margin:0 0 12px">Avisa sobre contas e faturas que vencem em até 3 dias e sobre orçamentos estourados. Os avisos aparecem quando você abre o app. Com o app fechado, o sistema pode ou não entregar, e no iPhone só funciona com o app instalado na tela de início.</p><div class="row" style="align-items:center;justify-content:space-between"><span><b>${est}</b></span><button class="gh" data-on-click="h608" ${pm==='indisponivel'||pm==='denied'?'disabled':''}>${S.avisos?'Desligar avisos':'Ligar avisos'}</button></div>${txt?`<p class="note" style="margin:10px 0 0">${txt}</p>`:''}</div>`}
+function avisosDoDia(){const hoje=iso(new Date()),ate=iso(dPlus(3)),out=[];
+ opens(dPlus(3)).filter(o=>o.date>=hoje&&o.date<=ate).slice(0,5).forEach(o=>out.push({id:'v-'+o.key+'-'+o.date,t:'Vence em breve',b:`${o.b.nome}: ${R0(o.b.valor)} em ${fd(o.date)}`}));
+ S.cats.forEach(c=>{const l=S.orc[c.n];if(!l)return;const g=mesGasto(c.n);if(g>=l)out.push({id:'o-'+c.n+'-'+hoje.slice(0,7),t:'Orçamento estourado',b:`${c.n}: ${R0(g)} de ${R0(l)}`})});
+ return out}
+function enviarAvisos(){try{if(!S.avisos||!('Notification' in window)||Notification.permission!=='granted')return;
+ const K='gf-avisos-enviados';let env={};try{env=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){env={}}
+ const hoje=iso(new Date());const novos=avisosDoDia().filter(a=>!env[a.id]).slice(0,3);if(!novos.length)return;
+ navigator.serviceWorker.ready.then(reg=>novos.forEach(a=>{env[a.id]=hoje;try{const q=reg.showNotification('Meu caixa · '+a.t,{body:a.b,tag:a.id,icon:'icon-192.png'});if(q&&q.catch)q.catch(()=>{})}catch(e){}})).catch(()=>{})
+ .finally(()=>{Object.keys(env).forEach(k=>{if(env[k]<iso(dPlus(-7)))delete env[k]});try{localStorage.setItem(K,JSON.stringify(env))}catch(e){}});
+ }catch(e){}}
+function avisosTog(){if(S.avisos){S.avisos=false;save();render();toast('Avisos desligados.');return}
+ if(!('Notification' in window)){toast('Este navegador não oferece notificações.');return}
+ const go=()=>{S.avisos=true;save();render();toast('Avisos ligados.');enviarAvisos()};
+ if(Notification.permission==='granted')go();
+ else if(Notification.permission==='denied')toast('Notificações bloqueadas no navegador.');
+ else Notification.requestPermission().then(p=>{if(p==='granted')go();else{toast('Sem permissão, os avisos continuam desligados.');render()}});}
 function focoCard(){return `<div class="card"><h2>Módulos</h2><p class="note" style="margin:0 0 12px">Escolha as telas que aparecem primeiro na barra de baixo. Todas as telas continuam no menu Mais e no menu lateral.</p><fieldset class="bv-foco" style="margin:0">${FOCOS.map(([f,l])=>`<label class="chk"><input type="checkbox" data-on-change="h162" data-p162_1="${f}" ${S.foco.includes(f)?'checked':''}> ${l}</label>`).join('')}</fieldset></div>`}
 function appCard(){const sa=STANDALONE(),web=/^https?:$/.test(location.protocol),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);let st,body;
  if(sa){st='<span class="tag">Instalado</span>';body='Você já está usando o Meu caixa como app.'}
@@ -1566,6 +1586,8 @@ if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
 }
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if(LOCKED)lockScreen();else render();
+addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(enviarAvisos,300)});
+setTimeout(enviarAvisos,1500);
 if(/[?&]novo=1/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}setTimeout(qa,300)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&iso(new Date())!==T)location.reload()});
 </script>
@@ -1744,6 +1766,7 @@ h157:(el,ev)=>{nAct('low')},
 h158:(el,ev)=>{nAct('clr')},
 h159:(el,ev)=>{nAct('web')},
 h160:(el,ev)=>{togPriv()},
+h608:(el,ev)=>{avisosTog()},
 h607:()=>{const i=document.getElementById('bvn');if(i)S.meuNome=i.value.trim().slice(0,40);S.foco=[...document.querySelectorAll('input[name=foco]:checked')].map(x=>x.value);S.boas=true;save();render();toast('Pronto. Lance seu primeiro gasto pelo +.')},
 h162:(el)=>{const f=el.dataset.p162_1;S.foco=S.foco.filter(x=>x!=f);if(el.checked)S.foco.push(f);save();render()},
 h161:()=>{S.boas=false;save();location.hash='geral';render()}

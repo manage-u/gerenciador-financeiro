@@ -138,6 +138,42 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 9. Avisos: botão aparece em Ajustes e envia aviso de orçamento estourado uma vez por dia
+    {
+      const ctx = await b.newContext({ ...devices['iPhone 13'], permissions: ['notifications'] });
+      await ctx.addInitScript(() => { Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); });
+      const p = await ctx.newPage();
+      p.erros = []; p.on('pageerror', e => p.erros.push(e.message));
+      await p.goto(`http://127.0.0.1:${PORTA}/index.html#geral`, { waitUntil: 'load' });
+      await p.evaluate(() => localStorage.clear());
+      await p.reload({ waitUntil: 'load' });
+      await p.evaluate(() => {
+        S.boas = true; S.avisos = true;
+        const cat = S.cats[0].n;
+        S.orc[cat] = 100;
+        S.tx = [{ id: 'x1', data: new Date().toISOString().slice(0, 10), valor: 500, cat, desc: 'Teste' }];
+        save(); render();
+      });
+      await p.waitForTimeout(200);
+      await p.evaluate(() => { location.hash = 'config'; });
+      await p.waitForTimeout(200);
+      const txt = await p.evaluate(() => document.body.innerText.toLowerCase());
+      ok('Ajustes mostra o card de avisos', txt.includes('avisos'));
+      const enviou = await p.evaluate(async () => {
+        await navigator.serviceWorker.ready.catch(() => {});
+        enviarAvisos();
+        await new Promise(r => setTimeout(r, 400));
+        return localStorage.getItem('gf-avisos-enviados') || '';
+      });
+      ok('aviso de orçamento estourado é registrado como enviado', /"o-/.test(enviou), `registro: ${enviou}`);
+      await p.evaluate(() => enviarAvisos());
+      await p.waitForTimeout(300);
+      const cont = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('gf-avisos-enviados') || '{}')).length);
+      ok('mesmo aviso não é enviado de novo no mesmo dia', cont === 1, `registros: ${cont}`);
+      ok('avisos sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await ctx.close();
+    }
+
     // 6. Versão do app coerente com a aba Versões
     {
       const p = await novaPagina(b, devices['iPhone 13']);
