@@ -63,6 +63,17 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 3b. Saldo com centavos não mostra ruído de ponto flutuante
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p, `S.conta=0.1+0.88`);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      const v = await p.evaluate(() => document.querySelector('input[data-on-change="h11"]').value);
+      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0.98', `valor: "${v}"`);
+      await p.close();
+    }
+
     // 4. Barra inferior: rótulos não cortados com fonte maior (simulada em 135%)
     for (const foco of [[], ['mes'], ['planejar'], ['invest']]) {
       const p = await novaPagina(b, devices['iPhone 13']);
@@ -124,6 +135,70 @@ async function preparar(p, extra='') {
       const tem = await p.evaluate(t => document.body.innerText.toLowerCase().includes(t.toLowerCase()), titulo);
       ok(`foco ${JSON.stringify(foco)} ${presente ? 'mostra' : 'não mostra'} "${titulo}"`, tem === presente);
       ok(`foco ${JSON.stringify(foco)} sem erro de página`, p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 9. Avisos: botão aparece em Ajustes e envia aviso de orçamento estourado uma vez por dia
+    {
+      const ctx = await b.newContext({ ...devices['iPhone 13'], permissions: ['notifications'] });
+      await ctx.addInitScript(() => { Object.defineProperty(Notification, 'permission', { get: () => 'granted' }); });
+      const p = await ctx.newPage();
+      p.erros = []; p.on('pageerror', e => p.erros.push(e.message));
+      await p.goto(`http://127.0.0.1:${PORTA}/index.html#geral`, { waitUntil: 'load' });
+      await p.evaluate(() => localStorage.clear());
+      await p.reload({ waitUntil: 'load' });
+      await p.evaluate(() => {
+        S.boas = true; S.avisos = true;
+        const cat = S.cats[0].n;
+        S.orc[cat] = 100;
+        S.tx = [{ id: 'x1', data: new Date().toISOString().slice(0, 10), valor: 500, cat, desc: 'Teste' }];
+        save(); render();
+      });
+      await p.waitForTimeout(200);
+      await p.evaluate(() => { location.hash = 'config'; });
+      await p.waitForTimeout(200);
+      const txt = await p.evaluate(() => document.body.innerText.toLowerCase());
+      ok('Ajustes mostra o card de avisos', txt.includes('avisos'));
+      const enviou = await p.evaluate(async () => {
+        await navigator.serviceWorker.ready.catch(() => {});
+        enviarAvisos();
+        await new Promise(r => setTimeout(r, 400));
+        return localStorage.getItem('gf-avisos-enviados') || '';
+      });
+      ok('aviso de orçamento estourado é registrado como enviado', /"o-/.test(enviou), `registro: ${enviou}`);
+      await p.evaluate(() => enviarAvisos());
+      await p.waitForTimeout(300);
+      const cont = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('gf-avisos-enviados') || '{}')).length);
+      ok('mesmo aviso não é enviado de novo no mesmo dia', cont === 1, `registros: ${cont}`);
+      ok('avisos sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await ctx.close();
+    }
+
+    // 5b. Pagamento parcial e adiantado de fatura de cartão
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cards = [{ id: 'cT', nome: 'Teste', fecha: 1, venc: 10 }];
+        S.installments = [{ id: 'iT', cardId: 'cT', cardName: 'Teste', descricao: 'Compra', total: 1000, parcelas: 1, valorParcela: 1000, data: T, cat: S.cats[0].n, paid: {} }];
+        S.conta = 3000; S.faturasPagas = {}; save(); render();
+        const v = invoiceList()[0];
+        const k = v.key;
+        payFat(k, 400);
+        const a = { conta: S.conta, rec: S.faturasPagas[k] && S.faturasPagas[k].valor, resta: invoiceList()[0].resta, quit: invoiceList()[0].quit };
+        payFat(k, 1000);
+        const excedeu = S.faturasPagas[k] && S.faturasPagas[k].valor;
+        payFat(k, 600);
+        const b2 = { conta: S.conta, rec: S.faturasPagas[k] && S.faturasPagas[k].valor, quit: invoiceList()[0].quit, status: stOf(invoiceList()[0]) };
+        delTx(S.tx.find(t => t.fatura === k).id);
+        const c = { conta: S.conta, rec: S.faturasPagas[k], txs: S.tx.length };
+        return { a, excedeu, b2, c };
+      });
+      ok('pagamento parcial reduz o restante e debita a conta', r.a.conta === 2600 && r.a.rec === 400 && r.a.resta === 600 && !r.a.quit, JSON.stringify(r.a));
+      ok('pagamento acima do restante é recusado', r.excedeu === 400, JSON.stringify(r.excedeu));
+      ok('quitar o restante marca a fatura como paga', r.b2.quit === true && r.b2.rec === 1000 && r.b2.status === 'paga' && r.b2.conta === 2000, JSON.stringify(r.b2));
+      ok('desfazer restaura a conta e remove o pagamento', r.c.conta === 3000 && !r.c.rec && r.c.txs === 0, JSON.stringify(r.c));
+      ok('pagamento parcial sem erro de página', p.erros.length === 0, p.erros.join(' | '));
       await p.close();
     }
 
