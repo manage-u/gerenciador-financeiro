@@ -174,6 +174,34 @@ async function preparar(p, extra='') {
       await ctx.close();
     }
 
+    // 5b. Pagamento parcial e adiantado de fatura de cartão
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cards = [{ id: 'cT', nome: 'Teste', fecha: 1, venc: 10 }];
+        S.installments = [{ id: 'iT', cardId: 'cT', cardName: 'Teste', descricao: 'Compra', total: 1000, parcelas: 1, valorParcela: 1000, data: T, cat: S.cats[0].n, paid: {} }];
+        S.conta = 3000; S.faturasPagas = {}; save(); render();
+        const v = invoiceList()[0];
+        const k = v.key;
+        payFat(k, 400);
+        const a = { conta: S.conta, rec: S.faturasPagas[k] && S.faturasPagas[k].valor, resta: invoiceList()[0].resta, quit: invoiceList()[0].quit };
+        payFat(k, 1000);
+        const excedeu = S.faturasPagas[k] && S.faturasPagas[k].valor;
+        payFat(k, 600);
+        const b2 = { conta: S.conta, rec: S.faturasPagas[k] && S.faturasPagas[k].valor, quit: invoiceList()[0].quit, status: stOf(invoiceList()[0]) };
+        delTx(S.tx.find(t => t.fatura === k).id);
+        const c = { conta: S.conta, rec: S.faturasPagas[k], txs: S.tx.length };
+        return { a, excedeu, b2, c };
+      });
+      ok('pagamento parcial reduz o restante e debita a conta', r.a.conta === 2600 && r.a.rec === 400 && r.a.resta === 600 && !r.a.quit, JSON.stringify(r.a));
+      ok('pagamento acima do restante é recusado', r.excedeu === 400, JSON.stringify(r.excedeu));
+      ok('quitar o restante marca a fatura como paga', r.b2.quit === true && r.b2.rec === 1000 && r.b2.status === 'paga' && r.b2.conta === 2000, JSON.stringify(r.b2));
+      ok('desfazer restaura a conta e remove o pagamento', r.c.conta === 3000 && !r.c.rec && r.c.txs === 0, JSON.stringify(r.c));
+      ok('pagamento parcial sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 6. Versão do app coerente com a aba Versões
     {
       const p = await novaPagina(b, devices['iPhone 13']);

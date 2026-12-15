@@ -844,15 +844,22 @@ function invoiceList(){const map={};
   for(let i=0;i<np;i++){const ref=mAdd(r0,i),key=x.cardId+'|'+ref;
    const inv=map[key]||(map[key]={key,cardId:x.cardId,cardName:(card&&card.nome)||x.cardName||'Cartão',ref,fecha:card?closeDate(card,ref):ref+'-01',due:card?dueDate(card,ref):ref+'-01',items:[],total:0});
    const v=installmentValue(x,i+1);inv.items.push({xid:x.id,desc:x.descricao,n:i+1,of:np,valor:v,cat:x.cat||'Outros',data:x.data});inv.total+=v}});
- return Object.values(map).map(v=>({...v,total:Math.round(v.total*100)/100,paid:S.faturasPagas[v.key]||null})).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)}
-function stOf(v){if(v.paid)return 'paga';const c=cardById(v.cardId),cur=c?invRef(c,T):mk(T);return v.ref<cur?(v.due<T?'vencida':'fechada'):v.ref==cur?'aberta':'futura'}
+ return Object.values(map).map(v=>{const total=Math.round(v.total*100)/100,rec=S.faturasPagas[v.key]||null,pago=rec?cent(+rec.valor||0):0,resta=cent(Math.max(0,total-pago));return{...v,total,paid:rec,pago,resta,quit:!!rec&&resta<=0.005}}).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)}
+function stOf(v){if(v.quit)return 'paga';const c=cardById(v.cardId),cur=c?invRef(c,T):mk(T);return v.ref<cur?(v.due<T?'vencida':'fechada'):v.ref==cur?'aberta':'futura'}
 function stLabel(v,s){return s=='paga'?`paga em ${fd(v.paid.data)}`:s=='vencida'?`vencida, venceu em ${fd(v.due)}`:s=='fechada'?`fechada, vence em ${fd(v.due)}`:s=='aberta'?`aberta, fecha em ${fd(v.fecha)}`:`prevista, fecha em ${fd(v.fecha)}`}
+function invQuit(k){const rec=S.faturasPagas[k];if(!rec)return false;const v=invoiceList().find(q=>q.key==k);return !v||v.quit}
 function parcelasRest(x){const card=cardById(x.cardId),r0=card?invRef(card,x.data||T):mk(x.data||T),np=Math.max(1,+x.parcelas||1);let n=0,sum=0;
- for(let i=0;i<np;i++){if(!S.faturasPagas[x.cardId+'|'+mAdd(r0,i)]){n++;sum+=installmentValue(x,i+1)}}
+ for(let i=0;i<np;i++){if(!invQuit(x.cardId+'|'+mAdd(r0,i))){n++;sum+=installmentValue(x,i+1)}}
  return{n,sum,np,last:mAdd(r0,np-1)}}
-function payFat(key){const v=invoiceList().find(q=>q.key==key);if(!v||v.paid)return;
- v.items.forEach(it=>S.tx.push({id:uid(),data:T,valor:it.valor,cat:it.cat,desc:`${it.desc} (${it.n}/${it.of}) · ${v.cardName}`,fatura:key}));
- S.conta-=v.total;S.faturasPagas[key]={data:T,valor:v.total};save();render()}
+function payFat(key,valor){const v=invoiceList().find(q=>q.key==key);if(!v||v.quit)return;
+ const val=valor==null?v.resta:cent(valor);
+ if(!(val>0))return toast('Informe um valor maior que zero.');
+ if(val>v.resta+0.001)return toast(`O valor passa do que falta pagar (${R(v.resta)}).`);
+ const prev=S.faturasPagas[key];
+ if(!prev)v.items.forEach(it=>S.tx.push({id:uid(),data:T,valor:it.valor,cat:it.cat,desc:`${it.desc} (${it.n}/${it.of}) · ${v.cardName}`,fatura:key}));
+ const pago=cent((prev?+prev.valor||0:0)+val);
+ S.conta=cent(S.conta-val);S.faturasPagas[key]={data:prev?prev.data:T,valor:pago};save();render();
+ const quit=pago>=v.total-0.005;toast(quit?'Fatura paga.':`Pagamento de ${R(val)} registrado. Faltam ${R(cent(v.total-pago))}.`)}
 function addCard(){const nome=$('#cardName').value.trim(),fecha=+$('#cardClose').value,venc=+$('#cardDue').value;if(!nome||!(fecha>=1&&fecha<=31)||!(venc>=1&&venc<=31))return $('#cardName').focus();S.cards.push({id:uid(),nome,fecha,venc});save();render()}
 const cartaoTemParcelas=id=>S.installments.some(x=>x.cardId==id);
 function delCard(id){if(cartaoTemParcelas(id)){BDC=null;toast('Este cartão tem parcelamentos lançados. Exclua os parcelamentos dele antes de remover o cartão.');render();return}S.cards=S.cards.filter(c=>c.id!=id);BDC=null;save();render()}
@@ -870,11 +877,11 @@ function delInstallment(id){if(invoiceList().some(v=>v.paid&&v.items.some(it=>it
 /* ---------- contas e lançamentos ---------- */
 const opens=to=>{const ts=iso(to),lim=iso(dPlus(-31));return [
  ...S.bills.flatMap(b=>occ(b,to).filter(o=>!(b.paid&&b.paid[o.key])&&o.date>=lim).map(o=>({...o,b}))),
- ...invoiceList().filter(v=>!v.paid&&v.due<=ts&&v.due>=lim).map(v=>({date:v.due,key:v.key,b:{id:v.key,nome:`Fatura ${v.cardName} · ${refLabel(v.ref)}`,valor:v.total,cat:'Outros'}}))
+ ...invoiceList().filter(v=>!v.quit&&v.resta>0&&v.due<=ts&&v.due>=lim).map(v=>({date:v.due,key:v.key,b:{id:v.key,nome:`Fatura ${v.cardName} · ${refLabel(v.ref)}`,valor:v.resta,cat:'Outros'}}))
 ].sort((a,b)=>a.date<b.date?-1:1)};
 function pay(id,key){if(String(id).includes('|'))return payFat(id);const b=S.bills.find(q=>q.id==id);if(!b)return;b.paid=b.paid||{};const t=uid();b.paid[key]=t;S.tx.push({id:t,data:T,valor:b.valor,cat:b.cat,desc:b.nome,bill:[id,key]});S.conta-=b.valor;save();render()}
 function delTx(id){const t=S.tx.find(x=>x.id==id);if(!t)return;
- if(t.fatura){const g=S.tx.filter(x=>x.fatura==t.fatura);S.conta+=g.reduce((a,x)=>a+x.valor,0);S.tx=S.tx.filter(x=>x.fatura!=t.fatura);delete S.faturasPagas[t.fatura];save();render();return}
+ if(t.fatura){const g=S.tx.filter(x=>x.fatura==t.fatura),rec=S.faturasPagas[t.fatura];S.conta=cent(S.conta+(rec?+rec.valor||0:g.reduce((a,x)=>a+x.valor,0)));S.tx=S.tx.filter(x=>x.fatura!=t.fatura);delete S.faturasPagas[t.fatura];save();render();return}
  S.conta+=t.valor;if(t.bill){const b=S.bills.find(x=>x.id==t.bill[0]);if(b&&b.paid)delete b.paid[t.bill[1]]}
  S.tx=S.tx.filter(x=>x.id!=id);save();render()}
 let BE=null,BD=null,BDC=null;
@@ -997,14 +1004,17 @@ function ccSync(){const N=ccN();if(!N)return;const i=ccIdx(),c=S.cards[i];const 
 function ccSnap(t){const N=ccN();if(!N)return;CANG=Math.min(0,Math.max(-(N-1)*CC_PASSO,t));ccPaint(true);ccSync()}
 function ccStep(d){const N=ccN();if(!N)return;ccSnap(-Math.min(N-1,Math.max(0,ccIdx()+d))*CC_PASSO)}
 function ccSnapNear(){ccSnap(-ccIdx()*CC_PASSO)}
-function faturaBloco(v){const st=stOf(v),cls=st=='vencida'?'bad':st=='paga'?'good':'mu';return `<div class="cc-fat"><div class="li" style="border:0;padding:0"><div><b>Fatura de ${refLabel(v.ref)}</b><small class="${cls}">${stLabel(v,st)}</small></div><div class="rt">${R(v.total)}${v.paid?'':`<button class="gh" data-on-click="h26" data-p26_1="${E(v.key)}" data-p26_3="${E(v.key)}">Pagar fatura</button>`}</div></div><details><summary>Composição · ${v.items.length} compra${v.items.length==1?'':'s'}</summary>${v.items.map(it=>`<div class="li"><div>${E(it.desc)} (${it.n}/${it.of})<small>compra em ${fd(it.data)} · ${E(it.cat)}</small></div><div class="rt">${R(it.valor)}</div></div>`).join('')}</details></div>`}
-function ccDetHTML(c){const invs=invoiceList(),dC=invs.filter(v=>v.cardId==c.id),abertas=dC.filter(v=>!v.paid),pend=abertas.reduce((a,v)=>a+v.total,0),atual=dC.filter(v=>stOf(v)=='aberta').reduce((a,v)=>a+v.total,0),prox=abertas.find(v=>v.due>=T),parc=S.installments.filter(x=>x.cardId==c.id),ativos=parc.filter(x=>parcelasRest(x).n>0),lista=[...abertas,...dC.filter(v=>v.paid).reverse().slice(0,6)];
+function faturaBloco(v){const st=stOf(v),cls=st=='vencida'?'bad':st=='paga'?'good':'mu';
+ const parc=v.paid&&!v.quit?`<small class="mu">pago ${R(v.pago)} · faltam ${R(v.resta)}</small>`:'';
+ const pagar=v.quit?'':`<div class="row" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap"><label class="fld">Valor a pagar (R$)<input type="number" step="0.01" min="0.01" max="${E(v.resta)}" value="${E(v.resta)}" data-pagar="${E(v.key)}" aria-label="Valor a pagar desta fatura"></label><button class="gh" data-on-click="h26" data-p26_1="${E(v.key)}">Pagar</button></div><small class="mu">Pode pagar parte agora. O restante continua aberto.</small>`;
+ return `<div class="cc-fat"><div class="li" style="border:0;padding:0"><div><b>Fatura de ${refLabel(v.ref)}</b><small class="${cls}">${stLabel(v,st)}</small>${parc}</div><div class="rt">${R(v.total)}</div></div>${pagar}<details><summary>Composição · ${v.items.length} compra${v.items.length==1?'':'s'}</summary>${v.items.map(it=>`<div class="li"><div>${E(it.desc)} (${it.n}/${it.of})<small>compra em ${fd(it.data)} · ${E(it.cat)}</small></div><div class="rt">${R(it.valor)}</div></div>`).join('')}</details></div>`}
+function ccDetHTML(c){const invs=invoiceList(),dC=invs.filter(v=>v.cardId==c.id),abertas=dC.filter(v=>!v.quit),pend=abertas.reduce((a,v)=>a+v.resta,0),atual=dC.filter(v=>stOf(v)=='aberta').reduce((a,v)=>a+v.resta,0),prox=abertas.find(v=>v.due>=T),parc=S.installments.filter(x=>x.cardId==c.id),ativos=parc.filter(x=>parcelasRest(x).n>0),lista=[...abertas,...dC.filter(v=>v.paid).reverse().slice(0,6)];
  const apagar=BDC==c.id?`<div class="li cc-conf"><div>Apagar “${E(c.nome)}”?<small>Remove o cartão da lista. As parcelas já lançadas nele não são apagadas.</small></div><div class="rt"><button class="gh" data-on-click="h400">Cancelar</button><button class="pri" style="background:var(--wn)" data-on-click="h401" data-p401_1="${E(c.id)}">Apagar</button></div></div>`:'';
  return `<div class="card cc-det"><div class="cc-head"><div><h2>${E(c.nome)}</h2><small class="mu">Fecha dia ${c.fecha} · vence dia ${c.venc}</small></div><button class="gh" data-on-click="h23" data-p23_1="${E(c.id)}">Apagar cartão</button></div>${apagar}
  <div class="stats cc-stats">
   <div class="st"><label>Fatura atual</label><b>${R0(atual)}</b><small>${atual?'soma das faturas abertas':'nenhuma fatura aberta'}</small></div>
   <div class="st"><label>Dívida em faturas</label><b>${R0(pend)}</b><small>${abertas.length} fatura${abertas.length==1?'':'s'} não paga${abertas.length==1?'':'s'}</small></div>
-  <div class="st"><label>Próximo vencimento</label><b>${prox?R0(prox.total):'—'}</b><small>${prox?'vence em '+fd(prox.due):'nada pendente'}</small></div>
+  <div class="st"><label>Próximo vencimento</label><b>${prox?R0(prox.resta):'—'}</b><small>${prox?'vence em '+fd(prox.due):'nada pendente'}</small></div>
   <div class="st"><label>Parcelamentos ativos</label><b>${ativos.length}</b><small>compras com parcelas em aberto</small></div>
  </div>
  <h3 class="cc-h">Faturas</h3>${lista.map(faturaBloco).join('')||'<div class="empty">Nenhuma fatura neste cartão ainda.</div>'}
@@ -1629,7 +1639,7 @@ h401:(el,ev)=>{comCopia(()=>delCard(el.dataset.p401_1))},
 h402:(el,ev)=>{SB.tab=el.dataset.p402_1;render()},
 h24:(el,ev)=>{addCard()},
 h25:(el,ev)=>{addCompra()},
-h26:(el,ev)=>{pay(el.dataset.p26_1,el.dataset.p26_3)},
+h26:(el,ev)=>{const k=el.dataset.p26_1,i=[...document.querySelectorAll('[data-pagar]')].find(x=>x.dataset.pagar==k);payFat(k,i?+i.value:null)},
 h27:(el,ev)=>{delInstallment(el.dataset.p27_1)},
 h28:(el,ev)=>{checar()},
 h29:(el,ev)=>{hnav(-1)},
