@@ -47,6 +47,8 @@ html[data-ui] .card.cc-carrossel{background:linear-gradient(180deg,#1a1e2c,#1114
 .cc-novo{padding:12px 16px}.cc-novo summary{cursor:pointer;list-style:none}
 .cc-form{margin-top:12px}
 .cc-det .stats{margin:12px 0 0}
+.lim-bar{height:8px;border-radius:99px;background:var(--ln);overflow:hidden;margin:10px 0 6px}
+.lim-bar i{display:block;height:100%;border-radius:99px;background:var(--ac)}
 @media(min-width:900px){
  .cc-wrap{grid-template-columns:minmax(340px,380px) minmax(0,1fr);align-items:stretch}
  .cc-side{display:flex;flex-direction:column;min-width:0}
@@ -622,7 +624,7 @@ const CC=['#2f6690','#1d6b57','#c58b2a','#a65a8a','#c4553d','#5a6fb0','#7a8f3a',
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],WD=['dom','seg','ter','qua','qui','sex','sáb'];
 const MESL=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const RT={salario:'Salário',vale:'Vale-alimentação',bonus:'Bônus',outro:'Outras entradas'};
-const K='gf-azim-v1',VER='0.20.0';
+const K='gf-azim-v1',VER='0.21.0';
 var UPDN=null; // novidades da versão pendente (vêm do service worker novo)
 const UPD={reg:null,aceito:false};
 const DT=[['cheque','Cheque especial'],['rotativo','Rotativo do cartão'],['emprestimo','Empréstimo pessoal'],['financ','Financiamento'],['parcelado','Compra parcelada com juros'],['outra','Outra']];
@@ -748,7 +750,7 @@ function clean(o){o=o&&typeof o=='object'&&!Array.isArray(o)?o:{};const r=JSON.p
  const names=r.cats.map(c=>c.n),fb=names.includes('Outros')?'Outros':names[0],seen=new Set(),NF=['valor','total','parcelas','valorParcela','fecha','venc'];
  const fix=(a,req)=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x=='object'&&!Array.isArray(x)&&req.every(k=>x[k]!=null&&x[k]!=='')&&NF.every(k=>x[k]==null||x[k]===''||Number.isFinite(+x[k]))&&(!x.data||okD(x.data))).map(x=>{NF.forEach(k=>{if(x[k]!=null&&x[k]!=='')x[k]=+x[k]});if('cat' in x){if(CM[x.cat]!=null)x.cat=CM[x.cat];if(!names.includes(x.cat))x.cat=fb}if(!x.id||seen.has(x.id))x.id=uid();seen.add(x.id);return x});
  r.tx=fix(o.tx,['valor','data']);r.bills=fix(o.bills,['valor','data','nome']);r.moves=fix(o.moves,['valor','data','tipo']).filter(m=>m.tipo=='guardar'||m.tipo=='retirar');
- r.cards=fix(o.cards,['nome']);r.installments=fix(o.installments,[]);r.incomes=fix(o.incomes,['valor','mes']).filter(i=>/^\d{4}-\d{2}$/.test(i.mes));
+ r.cards=fix(o.cards,['nome']).map(c=>{if(c.limite!=null){c.limite=+c.limite;if(!(c.limite>0))delete c.limite}return c});r.installments=fix(o.installments,[]);r.incomes=fix(o.incomes,['valor','mes']).filter(i=>/^\d{4}-\d{2}$/.test(i.mes));
  r.faturasPagas=o.faturasPagas&&typeof o.faturasPagas=='object'&&!Array.isArray(o.faturasPagas)?o.faturasPagas:{};
  const bid=new Set(r.bills.map(b=>String(b.id)));r.tx.forEach(t=>{if(t.bill&&!bid.has(String(t.bill[0])))delete t.bill});
  r.orc={};if(o.orc&&typeof o.orc=='object')Object.keys(o.orc).forEach(k=>{const kk=CM[k]!=null?CM[k]:k;if(names.includes(kk)&&+o.orc[k]>0)r.orc[kk]=+o.orc[k]});
@@ -860,7 +862,7 @@ function payFat(key,valor){const v=invoiceList().find(q=>q.key==key);if(!v||v.qu
  const pago=cent((prev?+prev.valor||0:0)+val);
  S.conta=cent(S.conta-val);S.faturasPagas[key]={data:prev?prev.data:T,valor:pago};save();render();
  const quit=pago>=v.total-0.005;toast(quit?'Fatura paga.':`Pagamento de ${R(val)} registrado. Faltam ${R(cent(v.total-pago))}.`)}
-function addCard(){const nome=$('#cardName').value.trim(),fecha=+$('#cardClose').value,venc=+$('#cardDue').value;if(!nome||!(fecha>=1&&fecha<=31)||!(venc>=1&&venc<=31))return $('#cardName').focus();S.cards.push({id:uid(),nome,fecha,venc});save();render()}
+function addCard(){const nome=$('#cardName').value.trim(),fecha=+$('#cardClose').value,venc=+$('#cardDue').value;if(!nome||!(fecha>=1&&fecha<=31)||!(venc>=1&&venc<=31))return $('#cardName').focus();const lim=cent(+$('#cardLimit').value||0);S.cards.push({id:uid(),nome,fecha,venc,...(lim>0?{limite:lim}:{})});save();render()}
 const cartaoTemParcelas=id=>S.installments.some(x=>x.cardId==id);
 function delCard(id){if(cartaoTemParcelas(id)){BDC=null;toast('Este cartão tem parcelamentos lançados. Exclua os parcelamentos dele antes de remover o cartão.');render();return}S.cards=S.cards.filter(c=>c.id!=id);BDC=null;save();render()}
 function addCompra(){const card=cardById($('#instCard').value),descricao=$('#instDesc').value.trim(),total=+$('#instTotal').value,parcelas=(()=>{const v=$('#instCount').value.trim();return v===''?1:Math.floor(+v)})(),data=$('#instData').value,cat=$('#instCat').value,msg=$('#instMsg');
@@ -1008,9 +1010,16 @@ function faturaBloco(v){const st=stOf(v),cls=st=='vencida'?'bad':st=='paga'?'goo
  const parc=v.paid&&!v.quit?`<small class="mu">pago ${R(v.pago)} · faltam ${R(v.resta)}</small>`:'';
  const pagar=v.quit?'':`<div class="row" style="margin-top:10px;align-items:flex-end;flex-wrap:wrap"><label class="fld">Valor a pagar (R$)<input type="number" step="0.01" min="0.01" max="${E(v.resta)}" value="${E(v.resta)}" data-pagar="${E(v.key)}" aria-label="Valor a pagar desta fatura"></label><button class="gh" data-on-click="h26" data-p26_1="${E(v.key)}">Pagar</button></div><small class="mu">Pode pagar parte agora. O restante continua aberto.</small>`;
  return `<div class="cc-fat"><div class="li" style="border:0;padding:0"><div><b>Fatura de ${refLabel(v.ref)}</b><small class="${cls}">${stLabel(v,st)}</small>${parc}</div><div class="rt">${R(v.total)}</div></div>${pagar}<details><summary>Composição · ${v.items.length} compra${v.items.length==1?'':'s'}</summary>${v.items.map(it=>`<div class="li"><div>${E(it.desc)} (${it.n}/${it.of})<small>compra em ${fd(it.data)} · ${E(it.cat)}</small></div><div class="rt">${R(it.valor)}</div></div>`).join('')}</details></div>`}
+const LIM_ALERTA=0.8;
+function cardUsado(c){return cent(invoiceList().filter(v=>v.cardId==c.id&&!v.quit).reduce((a,v)=>a+v.resta,0))}
+function ccLimHTML(c,pend){const lim=+c.limite>0?+c.limite:0,form=`<div class="row" style="margin-top:8px;align-items:flex-end;flex-wrap:wrap"><label class="fld">Limite (R$)<input type="number" step="0.01" min="0" id="lim_${E(c.id)}" value="${lim||''}" aria-label="Limite do cartão"></label><button class="gh" data-on-click="h609" data-p609_1="${E(c.id)}">Salvar limite</button></div>`;
+ if(!lim)return `<div class="card cc-lim" style="margin:12px 0 0"><b>Limite do cartão</b><small class="mu" style="display:block">Não definido. Informe o limite para ver quanto está usado e quanto ainda cabe.</small>${form}</div>`;
+ const livre=cent(lim-pend),pct=Math.min(100,Math.round(pend/lim*100));
+ return `<div class="card cc-lim" style="margin:12px 0 0"><div class="li" style="border:0;padding:0"><div><b>Limite do cartão</b><small class="${livre<0||pct>=LIM_ALERTA*100?'bad':'mu'}">${livre<0?'Estourado em '+R(-livre):pct>=LIM_ALERTA*100?'Atenção: '+pct+'% do limite usado · disponível '+R(livre):'Disponível '+R(livre)}</small></div><div class="rt">${R(lim)}</div></div><div class="lim-bar" role="progressbar" aria-label="Limite usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><small class="mu">Usado ${R(pend)} (${pct}%): faturas em aberto e parcelas ainda não pagas. Cada parcela lançada reduz o disponível; cada pagamento o devolve.</small><details><summary>Alterar limite</summary>${form}</details></div>`}
 function ccDetHTML(c){const invs=invoiceList(),dC=invs.filter(v=>v.cardId==c.id),abertas=dC.filter(v=>!v.quit),pend=abertas.reduce((a,v)=>a+v.resta,0),atual=dC.filter(v=>stOf(v)=='aberta').reduce((a,v)=>a+v.resta,0),prox=abertas.find(v=>v.due>=T),parc=S.installments.filter(x=>x.cardId==c.id),ativos=parc.filter(x=>parcelasRest(x).n>0),lista=[...abertas,...dC.filter(v=>v.paid).reverse().slice(0,6)];
  const apagar=BDC==c.id?`<div class="li cc-conf"><div>Apagar “${E(c.nome)}”?<small>Remove o cartão da lista. As parcelas já lançadas nele não são apagadas.</small></div><div class="rt"><button class="gh" data-on-click="h400">Cancelar</button><button class="pri" style="background:var(--wn)" data-on-click="h401" data-p401_1="${E(c.id)}">Apagar</button></div></div>`:'';
  return `<div class="card cc-det"><div class="cc-head"><div><h2>${E(c.nome)}</h2><small class="mu">Fecha dia ${c.fecha} · vence dia ${c.venc}</small></div><button class="gh" data-on-click="h23" data-p23_1="${E(c.id)}">Apagar cartão</button></div>${apagar}
+ ${ccLimHTML(c,pend)}
  <div class="stats cc-stats">
   <div class="st"><label>Fatura atual</label><b>${R0(atual)}</b><small>${atual?'soma das faturas abertas':'nenhuma fatura aberta'}</small></div>
   <div class="st"><label>Dívida em faturas</label><b>${R0(pend)}</b><small>${abertas.length} fatura${abertas.length==1?'':'s'} não paga${abertas.length==1?'':'s'}</small></div>
@@ -1022,7 +1031,7 @@ function ccDetHTML(c){const invs=invoiceList(),dC=invs.filter(v=>v.cardId==c.id)
  </div>`}
 function faturas(){
  const cards=S.cards;
- const formNovo=`<div class="row cc-form"><label class="fld w2">Nome do cartão<input id="cardName" placeholder="Ex.: Cartão azul"></label><label class="fld">Dia de fechamento<input id="cardClose" type="number" min="1" max="31" placeholder="Ex.: 10"></label><label class="fld">Dia de vencimento<input id="cardDue" type="number" min="1" max="31" placeholder="Ex.: 20"></label><button class="pri" data-on-click="h24">Adicionar cartão</button></div>
+ const formNovo=`<div class="row cc-form"><label class="fld w2">Nome do cartão<input id="cardName" placeholder="Ex.: Cartão azul"></label><label class="fld">Dia de fechamento<input id="cardClose" type="number" min="1" max="31" placeholder="Ex.: 10"></label><label class="fld">Dia de vencimento<input id="cardDue" type="number" min="1" max="31" placeholder="Ex.: 20"></label><label class="fld">Limite (opcional)<input id="cardLimit" type="number" step="0.01" min="0" placeholder="Ex.: 5000"></label><button class="pri" data-on-click="h24">Adicionar cartão</button></div>
  <p class="note">Compra feita até o dia de fechamento entra na fatura que fecha naquele mês; depois, na seguinte. O vencimento cai no mesmo mês se for depois do fechamento, ou no seguinte se for antes.</p>`;
  if(!cards.length)return `<div class="card"><h2>Cartões</h2><p class="note">Nenhum cartão cadastrado ainda. Cadastre um para acompanhar a fatura atual, as dívidas e as parcelas de cada um.</p>${formNovo}</div>`;
  if(!cards.some(c=>c.id==CSEL))CSEL=cards[0].id;
@@ -1199,7 +1208,8 @@ PG.config=['Ajustes','Ajustes e aparência','Temas, cores, relevo, categorias e 
 PG.sobre=['Sobre','Versões, créditos e dados','Versões do app, créditos das bibliotecas usadas e como seus dados são tratados.',sobre];
 let SB={tab:'versoes'};
 const VERS=[
- {v:'0.20.0',st:'Versão atual',itens:['Avisos opcionais (Ajustes > Avisos, desligados por padrão): faturas e contas a vencer em até 3 dias e orçamento estourado','Pagamento parcial ou adiantado de fatura de cartão, com valor personalizado; o restante continua aberto','Desfazer pagamento de fatura devolve tudo o que foi pago nela','Rendas: o total do ano inclui outras rendas, com card próprio','Totais e saldo arredondados em centavos (sem valores como 0,98000000000004)','Cards do Início adaptados ao foco; cartão mostra valor pago e restante','Testes de fumaça ampliados (37 verificações)']},
+ {v:'0.21.0',st:'Versão atual',itens:['Limite do cartão, opcional, no cadastro ou em Alterar limite','Usado = faturas em aberto e parcelas ainda não pagas; disponível = limite − usado','Pagamentos devolvem o disponível; estouro é sinalizado','Alerta a partir de 80% usado, no cartão e, com avisos ligados, nos avisos do dia','Testes ampliados (44 verificações)']},
+ {v:'0.20.0',st:'Versão anterior',itens:['Avisos opcionais (Ajustes > Avisos, desligados por padrão): faturas e contas a vencer em até 3 dias e orçamento estourado','Pagamento parcial ou adiantado de fatura de cartão, com valor personalizado; o restante continua aberto','Desfazer pagamento de fatura devolve tudo o que foi pago nela','Rendas: o total do ano inclui outras rendas, com card próprio','Totais e saldo arredondados em centavos (sem valores como 0,98000000000004)','Cards do Início adaptados ao foco; cartão mostra valor pago e restante','Testes de fumaça ampliados (37 verificações)']},
  {v:'0.19.0',st:'Versão anterior',itens:['Boas-vindas na primeira abertura, com nome opcional e escolha de foco','Foco escolhe as telas que aparecem na barra inferior; Mais e menu lateral mostram todas','Início muda conforme o foco: faturas, dívidas e metas, ou reserva e rendimento','Novo tema Aurora (escuro e roxo)','Horizonte de saldo: gasto variável pela média dos últimos 3 meses e horizonte de 12 meses','Barra inferior com rótulos completos e sem corte com texto ampliado','Confirmação e cópia de segurança antes de excluir itens','Acessibilidade: zoom liberado no celular e tabelas acessíveis por teclado']},{v:'0.18.3',st:'Versão anterior',itens:['Horizonte de saldo: gasto variável sugerido pela média dos últimos 3 meses','Horizonte passa a cobrir pelo menos 12 meses','Rótulo "Só a conta" trocado por "Conta com o plano"']},{v:'0.18.2',st:'Versão anterior',itens:['Pinça de zoom bloqueada também no Chrome do Android','Textos e números longos quebram linha em vez de sair da tela'],},{v:'0.18.1',st:'Versão anterior',itens:['Barra inferior ocupa a largura da tela, mesmo com texto maior','Zoom por pinça desativado, para a tela não sair do lugar no celular'],},{v:'0.18',st:'Versão anterior',itens:['Cópia automática dos dados uma vez por dia, com as 5 últimas guardadas em Dados e privacidade','Cópia de segurança antes de apagar tudo e antes de restaurar um backup','Aviso antes de restaurar um backup de versão mais nova, com a opção de continuar','Lista de cópias automáticas com botão de restaurar cada uma','Com senha, as cópias automáticas ficam criptografadas']},
  {v:'0.17',st:'Versão anterior',itens:['Zona de perigo em Ajustes: Apagar tudo só libera ao digitar APAGAR, com aviso sobre o endereço compartilhado com outros apps','Atualização com escolha: a nova versão só entra quando você clica em "Atualizar agora"','Aviso com as principais novidades, "Atualizar agora", "Ver novidades" e "Depois"','Botão "Verificar atualização" em Sistema > Sobre > Versões','Página principal abre do cache até a atualização ser aceita','Cores personalizadas valem em todos os estilos: Neo, Mono, Lime e Noir','Imagem de referência vira cores do estilo escolhido','Seus dados e backups são os mesmos nas duas versões']},
  {v:'0.16',st:'Versão anterior',itens:['Tela Sobre: versões, créditos, dados e privacidade','Limites de PDF: 10 MB, 100 páginas, 30 s e 50 mil linhas, com mensagens claras','PDF sem internet: o CMap usado pelos bancos fica guardado no aparelho','Fontes locais (sem Google Fonts)','SHA256SUMS.txt para conferir a integridade dos arquivos','Modo privacidade oculta só valores em R$ e campos de dinheiro (temas, taxas e ajustes continuam visíveis)','Cores personalizadas valem em todos os estilos: Neo, Mono, Lime e Noir','Imagem de referência vira cores do estilo escolhido','Padrões sem informações pessoais (categorias e exemplo de cartões genéricos)']},
@@ -1467,6 +1477,7 @@ function avisosCard(){const pm=('Notification' in window)?Notification.permissio
  const txt=pm==='indisponivel'?'Este navegador não oferece notificações.':pm==='denied'?'As notificações estão bloqueadas no navegador. Libere nas configurações do site para ligar os avisos.':'';
  return `<div class="card"><h2>Avisos</h2><p class="note" style="margin:0 0 12px">Avisa sobre contas e faturas que vencem em até 3 dias e sobre orçamentos estourados. Os avisos aparecem quando você abre o app. Com o app fechado, o sistema pode ou não entregar, e no iPhone só funciona com o app instalado na tela de início.</p><div class="row" style="align-items:center;justify-content:space-between"><span><b>${est}</b></span><button class="gh" data-on-click="h608" ${pm==='indisponivel'||pm==='denied'?'disabled':''}>${S.avisos?'Desligar avisos':'Ligar avisos'}</button></div>${txt?`<p class="note" style="margin:10px 0 0">${txt}</p>`:''}</div>`}
 function avisosDoDia(){const hoje=iso(new Date()),ate=iso(dPlus(3)),out=[];
+ S.cards.forEach(c=>{const lim=+c.limite>0?+c.limite:0;if(!lim)return;const u=cardUsado(c);if(u/lim>=LIM_ALERTA)out.push({id:'l-'+c.id+'-'+hoje.slice(0,7),t:'Limite do cartão',b:`${c.nome}: ${Math.round(u/lim*100)}% do limite usado`})});
  opens(dPlus(3)).filter(o=>o.date>=hoje&&o.date<=ate).slice(0,5).forEach(o=>out.push({id:'v-'+o.key+'-'+o.date,t:'Vence em breve',b:`${o.b.nome}: ${R0(o.b.valor)} em ${fd(o.date)}`}));
  S.cats.forEach(c=>{const l=S.orc[c.n];if(!l)return;const g=mesGasto(c.n);if(g>=l)out.push({id:'o-'+c.n+'-'+hoje.slice(0,7),t:'Orçamento estourado',b:`${c.n}: ${R0(g)} de ${R0(l)}`})});
  return out}
@@ -1639,6 +1650,7 @@ h400:(el,ev)=>{BDC=null;render()},
 h401:(el,ev)=>{comCopia(()=>delCard(el.dataset.p401_1))},
 h402:(el,ev)=>{SB.tab=el.dataset.p402_1;render()},
 h24:(el,ev)=>{addCard()},
+h609:(el,ev)=>{const c=cardById(el.dataset.p609_1),i=document.getElementById('lim_'+el.dataset.p609_1);if(!c||!i)return;const v=cent(+i.value||0);if(v>0){c.limite=v;toast('Limite salvo.')}else{delete c.limite;toast('Limite removido.')}save();render()},
 h25:(el,ev)=>{addCompra()},
 h26:(el,ev)=>{const k=el.dataset.p26_1,i=[...document.querySelectorAll('[data-pagar]')].find(x=>x.dataset.pagar==k);payFat(k,i?+i.value:null)},
 h27:(el,ev)=>{delInstallment(el.dataset.p27_1)},
