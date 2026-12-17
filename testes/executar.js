@@ -226,6 +226,9 @@ async function preparar(p, extra='') {
       ok('limite: nova parcela reduz o disponível', r.livre2);
       ok('limite: pagamento devolve o disponível', r.livre3);
       ok('limite: estouro é sinalizado', r.estour);
+      const alerta = await p.evaluate(() => { S.cards = [{ id: 'cL', nome: 'Limite', fecha: 1, venc: 10, limite: 2000 }]; S.installments = [{ id: 'iA', cardId: 'cL', cardName: 'Limite', descricao: 'Compra', total: 1700, parcelas: 1, valorParcela: 1700, data: T, cat: S.cats[0].n, paid: {} }]; S.faturasPagas = {}; save(); render(); return { txt: ccDetHTML(S.cards[0]).includes('Atenção: 85%'), aviso: avisosDoDia().some(a => a.t === 'Limite do cartão') }; });
+      ok('limite: alerta visível a partir de 80% usado', alerta.txt, JSON.stringify(alerta));
+      ok('limite: alerta entra nos avisos', alerta.aviso);
       ok('limite sem erro de página', p.erros.length === 0, p.erros.join(' | '));
       await p.close();
     }
