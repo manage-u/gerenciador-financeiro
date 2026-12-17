@@ -202,6 +202,34 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 5c. Limite do cartão: usado e disponível
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cards = [{ id: 'cL', nome: 'Limite', fecha: 1, venc: 10, limite: 2000 }];
+        S.installments = [{ id: 'iL', cardId: 'cL', cardName: 'Limite', descricao: 'Compra', total: 500, parcelas: 1, valorParcela: 500, data: T, cat: S.cats[0].n, paid: {} }];
+        S.faturasPagas = {}; save(); render();
+        const card = () => S.cards[0];
+        const html1 = ccDetHTML(card());
+        const livre1 = /Disponível R\$\s1\.500,00/.test(html1);
+        S.installments.push({ id: 'iL2', cardId: 'cL', cardName: 'Limite', descricao: 'Outra', total: 600, parcelas: 2, valorParcela: 300, data: T, cat: S.cats[0].n, paid: {} });
+        const livre2 = /Disponível R\$\s900,00/.test(ccDetHTML(card()));
+        const k = invoiceList().find(v => v.cardId === 'cL').key;
+        payFat(k, 300);
+        const livre3 = /Disponível R\$\s1\.200,00/.test(ccDetHTML(card()));
+        S.cards[0].limite = 500;
+        const estour = /Estourado em R\$\s[\d.,]+/.test(ccDetHTML(card()));
+        return { livre1, livre2, livre3, estour };
+      });
+      ok('limite: disponível = limite − usado', r.livre1, JSON.stringify(r));
+      ok('limite: nova parcela reduz o disponível', r.livre2);
+      ok('limite: pagamento devolve o disponível', r.livre3);
+      ok('limite: estouro é sinalizado', r.estour);
+      ok('limite sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 6. Versão do app coerente com a aba Versões
     {
       const p = await novaPagina(b, devices['iPhone 13']);
