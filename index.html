@@ -464,6 +464,23 @@ html[data-ui="noir"] input[type=checkbox]:checked{background-image:url("data:ima
 }
 
 /* ===== início v6 ===== */
+/* Nova tela inicial: pátio em 4 colunas com patrimônio, gráfico, atividade, insight e vencimentos */
+.hm-novo{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:"pat evo ins" "pat evo act" "prox kpi cat";gap:16px;align-items:stretch}
+.hm-novo .n-pat{display:flex;flex-direction:column;gap:12px}
+.hm-novo .n-pat .big{font-size:clamp(28px,2.8vw,40px);font-weight:700;letter-spacing:-.03em;white-space:nowrap}
+.hm-novo .n-ac{background:var(--fe);color:var(--fi);display:flex;flex-direction:column;gap:10px}
+.hm-novo .n-ac .gh{align-self:flex-start;color:inherit;background:none;box-shadow:inset 0 0 0 1px currentColor}
+.hm-novo .n-big{font-size:clamp(26px,2.6vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.hm-novo .n-p,.hm-novo .n-ec{font-size:13px;opacity:.9;margin:0}
+.hm-novo .n-ac .note,.hm-novo .n-ac .n-ec *{color:inherit;opacity:.9}
+.hm-novo .kp{grid-template-columns:repeat(2,minmax(0,1fr))}
+.n-tx{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.n-tx:last-child{border-bottom:0}
+.n-av{width:36px;height:36px;border-radius:50%;background:var(--ac);color:var(--ai);display:grid;place-items:center;font-weight:700;flex:none}
+.n-tt{flex:1;min-width:0;font-weight:600}
+.n-tt small{display:block;font-weight:400;color:var(--mu);font-size:12px}
+@media(max-width:900px){.hm-novo{grid-template-columns:1fr}}
+@media(max-width:900px){.hm-novo .n-pat .big{white-space:normal}}
 .hm{display:grid;gap:20px;align-items:stretch}.hm>*{margin:0;min-width:0}
 .hm-neo{grid-template-columns:1.5fr 1fr;grid-template-areas:"hero hero" "kpi kpi" "evo cat" "evo prox"}
 .hm-mono{grid-template-columns:1.6fr 1fr;grid-template-areas:"hero kpi" "evo evo" "cat prox"}
@@ -1007,16 +1024,20 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  if(S.foco&&S.foco.includes('planejar'))extras.push(planH());
  if(S.foco&&S.foco.includes('invest'))extras.push(invH());
  if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
- return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
- <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
+ const act=S.tx.slice().sort((x,y)=>String(y.data).localeCompare(String(x.data))).slice(0,5).map(t=>`<div class="n-tx"><span class="n-av">${E(String(t.desc||t.cat||'?').trim().charAt(0).toUpperCase())}</span><div class="n-tt">${E(t.desc||t.cat||'Lançamento')}<small>${E(t.cat||'')} · ${fd(t.data)}</small></div><div class="rt bad">−${R(t.valor)}</div></div>`).join('')||'<div class="empty">Nenhum lançamento ainda.</div>';
+ return inicioFoco()+alertas()+`<section class="hm hm-novo">
+ <div class="card n-pat" style="grid-area:pat"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div>
+  <div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
   <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${cent(S.conta)}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${cent(S.guardado)}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
   <div class="row hb"><button class="pri" data-on-click="h13">+ Novo gasto</button><button class="gh" data-on-click="h14">Contas</button><button class="gh" data-on-click="h15">Projeção</button></div></div>
- <div class="kp" style="grid-area:kpi"><div><label>Entrou em ${MES[+T.slice(5,7)-1]}</label><b class="good">${R0(cu.e)}</b></div><div><label>Saiu em ${MES[+T.slice(5,7)-1]}</label><b>${R0(tot)}</b></div><div><label>A pagar em 30 dias</label><b class="${t30?'bad':''}">${R0(t30)}</b><small>${o30.length} conta${o30.length==1?'':'s'}</small></div><div><label>Previsão de fechamento</label><b class="${cu.e&&hj.prev>cu.e?'bad':''}">${R0(hj.prev)}</b><small>gastando no ritmo atual</small></div><div class="ec">${ecoLine(econ())}</div></div>
  ${mesOn?`<div class="card" style="grid-area:evo"><div class="ch"><h2>Mês a mês</h2><div class="lgd"><span><i class="e"></i>Entrou</span><span><i class="g"></i>Saiu</span></div></div>${line?evoLine(D):evoBars(D)}<p class="note" style="margin:10px 0 0">${cu.e>=cu.g?'Este mês você está sobrando '+R0(cu.e-cu.g)+'.':'Este mês os gastos passam das entradas em '+R0(cu.g-cu.e)+'.'}</p></div>`:''}
+ <div class="card" style="grid-area:act"><div class="ch"><h2>Atividade</h2><span class="mu">últimos lançamentos</span></div>${act}</div>
+ <div class="card n-ac" style="grid-area:ins"><small>Insight do mês</small><div class="n-big">${cu.e>=cu.g?'Sobra '+R0(cu.e-cu.g):'Passa '+R0(cu.g-cu.e)}</div><p class="n-p">${cu.e>=cu.g?'Entradas acima das saídas neste mês.':'Saídas acima das entradas neste mês.'}</p><div class="n-ec">${ecoLine(econ())}</div><button class="gh" data-on-click="h15">Ver projeção</button></div>
+ <div class="card" style="grid-area:prox"><h2>Próximos vencimentos</h2>${o30.slice(0,5).map(o=>`<div class="tm ${o.date<T?'late':''}"><span class="dd">${fd(o.date)}</span><div>${E(o.b.nome)}<small>${dias(o.date)}</small></div><div class="rt ${o.date<T?'bad':''}">${R(o.b.valor)}</div></div>`).join('')||'<div class="empty">Nada vence nos próximos 30 dias. Cadastre suas contas na aba Contas.</div>'}</div>
+ <div class="card" style="grid-area:kpi"><h2>Este mês</h2><div class="kp"><div><label>Entrou em ${MES[+T.slice(5,7)-1]}</label><b class="good">${R0(cu.e)}</b></div><div><label>Saiu em ${MES[+T.slice(5,7)-1]}</label><b>${R0(tot)}</b></div><div><label>A pagar em 30 dias</label><b class="${t30?'bad':''}">${R0(t30)}</b><small>${o30.length} conta${o30.length==1?'':'s'}</small></div><div><label>Previsão de fechamento</label><b class="${cu.e&&hj.prev>cu.e?'bad':''}">${R0(hj.prev)}</b><small>gastando no ritmo atual</small></div></div></div>
  ${mesOn?`<div class="card" style="grid-area:cat"><h2>Para onde foi o mês</h2>${u=='mono'||u=='lime'?tiles(map):donut(map)}</div>`:''}
  ${extras.join('')}
- <div class="card" style="grid-area:prox"><h2>Próximos vencimentos</h2>${o30.slice(0,5).map(o=>`<div class="tm ${o.date<T?'late':''}"><span class="dd">${fd(o.date)}</span><div>${E(o.b.nome)}<small>${dias(o.date)}</small></div><div class="rt ${o.date<T?'bad':''}">${R(o.b.valor)}</div></div>`).join('')||'<div class="empty">Nada vence nos próximos 30 dias. Cadastre suas contas na aba Contas.</div>'}</div>
  </section>`}
 
 function contas(){const op=opens(dPlus(60)),tot=op.reduce((a,o)=>a+o.b.valor,0),ed=BE?S.bills.find(b=>b.id==BE)||null:null;if(BE&&!ed)BE=null;
