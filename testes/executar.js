@@ -187,6 +187,129 @@ async function preparar(p, extra='') {
       await ctx.close();
     }
 
+    // 5a. Fatura parcial: despesa pela data da compra, uma vez; caixa pela data de cada pagamento
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cards = [{ id: 'cC', nome: 'Comp', fecha: 1, venc: 10 }];
+        S.installments = [{ id: 'iC', cardId: 'cC', cardName: 'Comp', descricao: 'Parcelado', total: 900, parcelas: 3, valorParcela: 300, data: '2026-09-10', cat: S.cats[0].n, paid: {} }];
+        S.conta = 3000; S.faturasPagas = {}; S.tx = []; save(); render();
+        const k = invoiceList()[0].key;
+        payFat(k, 100); payFat(k, 200);
+        const fat = S.tx.filter(t => t.fatura === k);
+        return { soma: Math.round(fat.reduce((a, t) => a + t.valor, 0) * 100) / 100, datas: fat.map(t => t.data), conta: S.conta, pgs: S.faturasPagas[k].pgs.map(q => q.valor), total: S.faturasPagas[k].valor };
+      });
+      ok('despesa da fatura registrada uma vez, sem repetir a cada pagamento', r.soma === 300, JSON.stringify(r));
+      ok('despesa cai no mês da compra, não no dia do pagamento', r.datas.every(d => d.slice(0, 7) === '2026-09'), JSON.stringify(r.datas));
+      ok('cada pagamento fica registrado no caixa', r.pgs.length === 2 && r.pgs[0] === 100 && r.pgs[1] === 200 && r.conta === 2700, JSON.stringify(r));
+      await p.close();
+    }
+
+    // 5c. Obrigação atrasada há muito tempo continua na projeção até ser paga
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        const antes = dPlus(-40), antesIso = iso(antes);
+        S.bills = [{ id: 'bAtr', nome: 'Antiga', valor: 500, data: antesIso, rec: 0, cat: 'Outros' }];
+        S.debts = []; save(); render();
+        const lista = opens(dPlus(30)).filter(o => o.b.id === 'bAtr');
+        S.bills[0].paid = { [mk(antesIso)]: 'x' };
+        const depois = opens(dPlus(30)).filter(o => o.b.id === 'bAtr').length;
+        return { achou: lista.length, data: antesIso, depoisDePagar: depois };
+      });
+      ok('conta vencida há 40 dias continua na projeção', r.achou === 1, JSON.stringify(r));
+      ok('conta atrasada sai da lista quando é paga', r.depoisDePagar === 0, JSON.stringify(r));
+      ok('sem erro de página nas obrigações atrasadas', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5d. Financiamento com vencimento no dia 31 mantém o dia original
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.debts = [{ id: 'dF', nome: 'Financ', tipo: 'financ', saldo: 50000, taxa: 1.5, parcela: 1000, pagas: {}, desde: '2025-11-01', saldoEm: '2025-12-31', venc: 31, proxVenc: '2026-01-31', parcRest: 5, parcOrig: 5, valorOrig: 0, cet: null, antec: 0 }];
+        save(); render();
+        const datas = [];
+        const d = () => S.debts[0];
+        datas.push(d().proxVenc);
+        payDivida('dF', '2026-01'); datas.push(d().proxVenc);
+        payDivida('dF', '2026-02'); datas.push(d().proxVenc);
+        payDivida('dF', '2026-03'); datas.push(d().proxVenc);
+        return { datas, venc: d().venc };
+      });
+      ok('dia 31 volta para 31 depois de fevereiro', r.datas[1] === '2026-02-28' && r.datas[2] === '2026-03-31' && r.datas[3] === '2026-04-30', JSON.stringify(r));
+      ok('dia original do vencimento é preservado', r.venc === 31, JSON.stringify(r));
+      ok('sem erro de página no financiamento', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5e. Desfazer pagamento antigo de dívida não restaura saldo sobre pagamentos posteriores
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.debts = [{ id: 'dG', nome: 'Cheque', tipo: 'cheque', saldo: 1000, taxa: 0, parcela: 200, pagas: {}, desde: '2026-01-01', venc: 10 }];
+        S.tx = []; S.conta = 5000; save(); render();
+        payDivida('dG', '2026-01'); const tx1 = S.tx[0].id; const saldo1 = S.debts[0].saldo;
+        payDivida('dG', '2026-02');
+        const antes = S.debts[0].saldo;
+        delTx(tx1);
+        const aposRecusa = { saldo: S.debts[0].saldo, pagas: Object.keys(S.debts[0].pagas).length, conta: S.conta };
+        return { saldo1, antes, aposRecusa };
+      });
+      ok('desfazer pagamento antigo é recusado quando há pagamento posterior', r.aposRecusa.saldo === r.antes && r.aposRecusa.pagas === 2, JSON.stringify(r));
+      ok('sem erro de página no desfazer de dívida', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5f. Renda: média sem extras sem vale nem 13º; contrato usa o valor cadastrado; E se usa o cenário ativo
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        const ms = []; const h = P(T);
+        for (let i = 1; i <= 12; i++) ms.push(mk(iso(new Date(h.getFullYear(), h.getMonth() - i, 1))));
+        S.incomes = [];
+        ms.forEach(m => { S.incomes.push({ id: uid(), mes: m, tipo: 'salario', valor: 1000, obs: '' }, { id: uid(), mes: m, tipo: 'vale', valor: 300, obs: '' }); });
+        S.incomes.push({ id: uid(), mes: ms[0], tipo: 'dec', valor: 1000, obs: '' });
+        setCenario('conservador', 'm', 'sem_extra');
+        const semExtra = rendaCen('conservador');
+        setCenario('otimista', 'm', 'contrato'); setCenario('otimista', 'v', 1500);
+        const contrato = rendaCen('otimista');
+        WI.r = 0; WI.v = 0; WI.a = 0;
+        const eseHTML = whatIfCard();
+        const mDif = /Diferença<\/label><b[^>]*>([^<]*)</.exec(eseHTML);
+        return { semExtra, contrato, dif: mDif ? mDif[1] : null, rot: RT.dec };
+      });
+      ok('média sem extras ignora vale e 13º', r.semExtra === 1000, JSON.stringify(r));
+      ok('contrato usa o salário contratual cadastrado', r.contrato === 1500, JSON.stringify(r));
+      ok('13º tem nome próprio', r.rot === '13º salário', JSON.stringify(r));
+      ok('E se sem alteração mostra diferença zero', r.dif && /0/.test(r.dif) && !/[1-9]/.test(r.dif), JSON.stringify(r));
+      ok('sem erro de página na renda', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5g. Meta: a previsão só chega ao alvo quando o valor LÍQUIDO (com IR) chega ao alvo
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cdi = 14.5; S.cdb = 100;
+        const m = { id: 'mT', nome: 'Teste', alvo: 100000, atual: 0, aporteMensal: 500 };
+        const pj = projMeta(m);
+        const esta = pj.ok ? pj.investido + pj.liq : 0;
+        const lab = (() => { S.metas = [{ ...m, prazo: '2020-01-01' }]; save(); location.hash = 'plano'; render(); return document.body.innerText.toLowerCase().includes('passa do prazo'); })();
+        return { n: pj.n, investido: pj.investido, liq: pj.liq, esta, alvo: m.alvo, lab };
+      });
+      ok('meta de R$ 100 mil: valor líquido previsto chega ao alvo', r.esta >= r.alvo - 0.5 && r.esta < r.alvo + 1000, JSON.stringify(r));
+      ok('status de meta fora do prazo projetado aparece', r.lab === true, JSON.stringify(r));
+      ok('sem erro de página nas metas', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 5b. Pagamento parcial e adiantado de fatura de cartão
     {
       const p = await novaPagina(b, devices['iPhone 13']);
