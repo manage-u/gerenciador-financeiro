@@ -349,6 +349,70 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 5j. Simulador de amortização extraordinária
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        const d = { id: 'dA', nome: 'Cheque', tipo: 'cheque', saldo: 10000, taxa: 2, parcela: 1000, pagas: {}, desde: T, venc: 10 };
+        const base = amortSim(10000, 0.02, 1000, 0, 0);
+        const ref = dsim([d], 0, 'min');
+        const mensal = amortSim(10000, 0.02, 1000, 0, 500);
+        const unico = amortSim(10000, 0.02, 1000, 3000, 0);
+        const naoCobre = amortSim(10000, 0.05, 400, 0, 0);
+        const naoCobreComExtra = amortSim(10000, 0.05, 400, 0, 800);
+        S.debts = [d]; AM.d = 'dA'; AM.u = 3000; AM.m = 500; save(); location.hash = 'calc'; CT = 'amort'; render();
+        const txt = document.body.innerText.toLowerCase();
+        return { base: { m: base.m, j: Math.round(base.j * 100) / 100 }, ref: { m: ref.m, j: Math.round(ref.j * 100) / 100 }, mensal: { m: mensal.m, j: mensal.j, ok: mensal.ok }, unico: { m: unico.m, j: unico.j, ok: unico.ok }, naoCobre: naoCobre.ok, naoCobreComExtra: naoCobreComExtra.ok, card: txt.includes('amortização extraordinária') && txt.includes('economia') };
+      });
+      ok('motor bate com o cálculo atual sem extra', r.base.m === r.ref.m && Math.abs(r.base.j - r.ref.j) < 0.05, JSON.stringify(r));
+      ok('aporte mensal extra reduz prazo e juros', r.mensal.ok && r.mensal.m < r.base.m && r.mensal.j < r.base.j, JSON.stringify(r));
+      ok('valor extra único reduz prazo e juros', r.unico.ok && r.unico.m < r.base.m && r.unico.j < r.base.j, JSON.stringify(r));
+      ok('parcela que não cobre os juros é tratada sem travar', r.naoCobre === false && r.naoCobreComExtra === true, JSON.stringify(r));
+      ok('simulador de amortização aparece na calculadora', r.card === true, JSON.stringify(r));
+      ok('sem erro de página no simulador', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5k. Calculadoras: abas, financiamento, à vista x parcelado, metas, reserva e nova parcela
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cdi = 14.5; S.cdb = 100; S.renda = 3000; S.vari = 1000; S.conta = 2000; S.guardado = 6000;
+        S.debts = []; S.bills = []; S.incomes = []; S.installments = []; S.cards = [];
+        save(); location.hash = 'calc';
+        const tabs = CT_LIST.length;
+        const out = {};
+        for (const k of ['fin', 'metas', 'reserva', 'avista', 'renda', 'compra', 'disp', 'quit']) { CT = k; render(); out[k] = document.body.innerText.length; }
+        CT = 'fin'; CI.fBem = '10000'; CI.fEnt = '2000'; CI.fJ = '2'; CI.fN = '24'; render();
+        out.finTxt = document.body.innerText.toLowerCase().includes('custo além do preço');
+        CT = 'reserva'; CI.rRes = '6000'; CI.rGasto = '1000'; render();
+        out.resOk = document.body.innerText.includes('6,0 meses');
+        CT = 'metas'; CI.mAlvo = '12000'; CI.mAtual = '0'; CI.mMeses = '12'; render();
+        out.metaTxt = document.body.innerText.toLowerCase().includes('aporte mensal');
+        CT = 'avista'; CI.aVista = '1000'; CI.aN = '10'; CI.aPm = '110'; render();
+        out.avVeredito = document.body.innerText.includes('Pagar à vista vale mais');
+        CT = 'compra'; CI.pV = '1000000'; CI.pN = '3'; render();
+        out.naoCabe = document.body.innerText.includes('Não cabe');
+        CT = 'compra'; CI.pV = '100'; CI.pN = '3'; render();
+        out.cabe = document.body.innerText.includes('Cabe.');
+        location.hash = 'dividas'; render();
+        out.dividasSemAmort = !document.body.innerText.toLowerCase().includes('amortização extraordinária');
+        return { tabs, out };
+      });
+      ok('nove calculadoras nas abas', r.tabs === 9, JSON.stringify(r));
+      ok('financiamento mostra o custo além do preço', r.out.finTxt === true, JSON.stringify(r));
+      ok('reserva calcula meses de autonomia', r.out.resOk === true, JSON.stringify(r));
+      ok('metas mostram o aporte mensal', r.out.metaTxt === true, JSON.stringify(r));
+      ok('à vista x parcelado indica o melhor caminho', r.out.avVeredito === true, JSON.stringify(r));
+      ok('nova parcela que não cabe é sinalizada', r.out.naoCabe === true, JSON.stringify(r));
+      ok('nova parcela que cabe é aprovada', r.out.cabe === true, JSON.stringify(r));
+      ok('amortização saiu da tela de dívidas', r.out.dividasSemAmort === true, JSON.stringify(r));
+      ok('sem erro de página nas calculadoras', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 5b. Pagamento parcial e adiantado de fatura de cartão
     {
       const p = await novaPagina(b, devices['iPhone 13']);
