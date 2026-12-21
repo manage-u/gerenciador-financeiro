@@ -485,7 +485,7 @@ html[data-ui="lime"] #fab{background:#0b0b0b;color:var(--fe)}html[data-ui="mono"
 .alb span{flex:1}.alb i{width:10px;height:10px;border-radius:50%;background:#d9a23a;flex:none}.alb.b i{background:var(--wn)}.alb em{font-style:normal;color:var(--mu);font-size:18px}
 .orr{display:grid;grid-template-columns:minmax(110px,1fr) 110px;gap:6px 12px;padding:12px 0;border-top:1px solid var(--ln);align-items:center}.orr:first-of-type{border-top:0}
 .orr .on{display:flex;align-items:center;gap:8px;font-weight:600}.orr .on i{width:10px;height:10px;border-radius:50%}.orr input{padding:7px 10px;font-size:13.5px}.orr .ob{grid-column:1/-1}.orr .ob small{color:var(--mu);font-size:12px;display:block;margin-top:5px}
-.mt{padding:14px 0;border-top:1px solid var(--ln)}.mt:first-of-type{border-top:0;padding-top:0}.mh{display:flex;justify-content:space-between;align-items:center}.mv{margin:4px 0 8px;color:var(--mu);font-size:13px}.mv span{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.02em}.mv em{float:right;font-style:normal;font-weight:700;color:var(--ink)}.mt small{display:block;margin-top:8px;color:var(--mu);font-size:12.5px}
+.mt{display:block;padding:14px 0;border-top:1px solid var(--ln)}.mt:first-of-type{border-top:0;padding-top:0}.mh{display:flex;justify-content:space-between;align-items:center}.mv{margin:4px 0 8px;color:var(--mu);font-size:13px}.mv span{font-size:22px;font-weight:700;color:var(--ink);letter-spacing:-.02em}.mv em{float:right;font-style:normal;font-weight:700;color:var(--ink)}.mt small{display:block;margin-top:8px;color:var(--mu);font-size:12.5px}
 
 .imw{max-height:420px;overflow:auto;border-radius:var(--r3);box-shadow:var(--inset-s);padding:4px 12px}
 .imr{display:grid;grid-template-columns:20px 44px 1fr minmax(110px,150px) 90px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--ln);font-size:13px}.imr:first-child{border-top:0}
@@ -1276,6 +1276,15 @@ function pager(n){const np=Math.ceil(n/10);if(np<2)return '';const p=Math.min(F.
 /* ---------- v7: orçamento, metas, alertas, lançamento rápido ---------- */
 const mesGasto=c=>S.tx.filter(t=>mk(t.data)==mk(T)&&t.cat==c).reduce((a,t)=>a+t.valor,0);
 function setOrc(i,v){const n=S.cats[i].n;v=+v;if(v>0)S.orc[n]=v;else delete S.orc[n];save();render()}
+function sobraMedia(){const h=new Date(),ms=[1,2,3].map(i=>{const d=new Date(h.getFullYear(),h.getMonth()-i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)});
+ const ren=ms.reduce((a,m)=>a+incMes(m),0),gas=ms.reduce((a,m)=>a+S.tx.filter(t=>mk(t.data)==m).reduce((x,t)=>x+t.valor,0),0);
+ return{media:(ren-gas)/3,ren:ren/3,gas:gas/3}}
+function projMeta(m){const falta=m.alvo-m.atual,sm=sobraMedia(),ap=m.aporteMensal!=null?m.aporteMensal:Math.max(0,sm.media),a=S.cdi/100*S.cdb/100,r=Math.pow(1+a,1/12)-1;
+ if(falta<=0)return{ok:true,n:0,ap,a,sm};
+ let v=m.atual,n=0;while(v<m.alvo&&n<600){v=v*(1+r)+ap;n++}
+ if(v<m.alvo)return{ok:false,ap,a,sm};
+ const investido=m.atual+ap*n,rend=v-investido,dias=n*30,ir=dias<=180?.225:dias<=360?.2:dias<=720?.175:.15,h=new Date(),dt=new Date(h.getFullYear(),h.getMonth()+n,1);
+ return{ok:true,n,ap,a,sm,investido,rend,liq:rend*(1-ir),pct:investido>0?rend/investido*100:0,data:`${MESL[dt.getMonth()]} de ${dt.getFullYear()}`,dataISO:dt.getFullYear()+'-'+pad(dt.getMonth()+1)}}
 function addMeta(){const nome=$('#mn').value.trim(),alvo=+$('#ma').value,atual=+$('#mi').value||0,prazo=$('#mp').value;if(!nome||!(alvo>0))return $('#mn').focus();S.metas.push({id:uid(),nome,alvo,atual,prazo:okD(prazo)?prazo:''});save();render()}
 function aporte(id){const i=$('#ap'+id),v=+i.value,m=S.metas.find(x=>x.id==id);if(!m||!(v>0))return i.focus();m.atual+=v;save();render();toast('Aporte registrado na meta.')}
 function delMeta(id){S.metas=S.metas.filter(x=>x.id!=id);save();render()}
@@ -1290,7 +1299,14 @@ function alertas(){const a=[],o7=opens(dPlus(7));
  return a.length?`<div class="al">${a.slice(0,5).map(([k,t,h])=>`<button class="alb ${k}" data-on-click="h81" data-p81_1="${E(h)}"><i></i><span>${E(t)}</span><em>›</em></button>`).join('')}</div>`:''}
 function plano(){const tot=S.cats.reduce((a,c)=>a+(S.orc[c.n]||0),0),gs=S.cats.reduce((a,c)=>a+(S.orc[c.n]?mesGasto(c.n):0),0);
  const orc=S.cats.map((c,i)=>{const l=S.orc[c.n]||0,g=mesGasto(c.n),p=l?g/l:0;return `<div class="orr"><div class="on"><i style="background:${c.c}"></i>${E(c.n)}</div><input type="number" min="0" step="10" inputmode="decimal" placeholder="sem limite" value="${l||''}" aria-label="Limite de ${E(c.n)}" data-on-change="h82" data-p82_1="${E(i)}"><div class="ob"><div class="tr"><i style="width:${Math.min(100,p*100)}%;background:${p>=1?'var(--wn)':p>=.8?'#d9a23a':c.c}"></i></div><small>${l?R0(g)+' de '+R0(l)+' · '+Math.round(p*100)+'%':g?R0(g)+' gasto, sem limite':'—'}</small></div></div>`}).join('');
- const mt=S.metas.map(m=>{const p=Math.min(100,m.atual/m.alvo*100),ok=m.atual>=m.alvo,r=mRest(m.prazo);return `<div class="mt"><div class="mh"><b>${E(m.nome)}</b><button class="x" aria-label="Excluir meta" data-on-click="h83" data-p83_1="${E(m.id)}">×</button></div><div class="mv"><span>${R0(m.atual)}</span> de ${R0(m.alvo)} <em>${Math.round(p)}%</em></div><div class="tr"><i style="width:${p}%;background:${ok?'var(--bl)':'var(--ac)'}"></i></div><small>${ok?'Meta alcançada!':m.prazo?`Guarde cerca de <b>${R0((m.alvo-m.atual)/r)}</b> por mês até ${fd(m.prazo)}/${m.prazo.slice(0,4)}`:`Faltam ${R0(m.alvo-m.atual)}`}</small>${ok?'':`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="ap${m.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Aportar R$"><button class="gh" data-on-click="h84" data-p84_1="${E(m.id)}">Aportar</button></div>`}</div>`}).join('');
+ const mt=S.metas.map(m=>{const p=Math.min(100,m.atual/m.alvo*100),ok=m.atual>=m.alvo,pj=projMeta(m);
+      let info;
+      if(ok)info='Meta alcançada!';
+      else if(!pj.ok)info=`Com ${R0(pj.ap)} por mês, a meta não é alcançada. Aumente o aporte mensal.`;
+      else{const prazoOk=!m.prazo||pj.dataISO<=m.prazo.slice(0,7);
+        info=`Previsão: <b>${pj.n} ${pj.n==1?'mês':'meses'}</b> (${pj.data}) aportando ${R0(pj.ap)} por mês em CDB ${S.cdb}% do CDI (${(pj.a*100).toFixed(1)}% ao ano). Rende ${R0(pj.liq)} líquido, +${pj.pct.toFixed(1)}% sobre o investido.${prazoOk?'':` <span class="bad">Passa do prazo de ${fd(m.prazo)}/${m.prazo.slice(0,4)}.</span>`}`}
+      const aporte=`<div class="row" style="margin-top:8px;align-items:flex-end;flex-wrap:wrap"><label class="fld">Aporte mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" value="${m.aporteMensal!=null?m.aporteMensal:''}" placeholder="Automático: ${R0(Math.max(0,pj.sm.media))}" aria-label="Aporte mensal da meta" data-on-change="h610" data-p610_1="${E(m.id)}"></label></div>`;
+      return `<div class="mt"><div class="mh"><b>${E(m.nome)}</b><button class="x" aria-label="Excluir meta" data-on-click="h83" data-p83_1="${E(m.id)}">×</button></div><div class="mv"><span>${R0(m.atual)}</span> de ${R0(m.alvo)} <em>${Math.round(p)}%</em></div><div class="tr"><i style="width:${p}%;background:${ok?'var(--bl)':'var(--ac)'}"></i></div><small>${info}</small>${aporte}${ok?'':`<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="ap${m.id}" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Aportar R$"><button class="gh" style="width:auto;height:auto;border-radius:14px;padding:10px 16px;font-size:14px" data-on-click="h84" data-p84_1="${E(m.id)}">Aportar</button></div>`}</div>`}).join('');
  return `<div class="row" style="margin-bottom:16px"><button class="gh" data-on-click="h85">Relatório do mês (imprimir ou PDF)</button><button class="gh" data-on-click="h86">Vencimentos no calendário (.ics)</button></div><div class="two"><div class="card"><div class="ch"><h2>Orçamento de ${MESL[+T.slice(5,7)-1]}</h2>${tot?`<span class="tag ${gs>tot?'w':''}">${R0(gs)} de ${R0(tot)}</span>`:''}</div>${orc}<p class="note">Defina um limite mensal por categoria. Você é avisado na Início ao chegar em 80%.</p></div>
  <div><div class="card"><h2>Metas</h2>${mt||'<div class="empty">Crie uma meta: reserva de emergência, viagem, um equipamento.</div>'}
  <div class="row" style="margin-top:14px"><label class="fld w2">Nome<input id="mn" placeholder="Ex.: Reserva de emergência"></label><label class="fld">Valor alvo<input id="ma" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="fld">Já tenho<input id="mi" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="fld">Prazo (opcional)<input id="mp" type="date" min="${T}"></label><button class="pri" data-on-click="h87">Criar meta</button></div></div>
@@ -1650,6 +1666,7 @@ h400:(el,ev)=>{BDC=null;render()},
 h401:(el,ev)=>{comCopia(()=>delCard(el.dataset.p401_1))},
 h402:(el,ev)=>{SB.tab=el.dataset.p402_1;render()},
 h24:(el,ev)=>{addCard()},
+h610:(el,ev)=>{const m=S.metas.find(x=>x.id==el.dataset.p610_1);if(!m)return;if(el.value==='')delete m.aporteMensal;else m.aporteMensal=cent(+el.value||0);save();render()},
 h609:(el,ev)=>{const c=cardById(el.dataset.p609_1),i=document.getElementById('lim_'+el.dataset.p609_1);if(!c||!i)return;const v=cent(+i.value||0);if(v>0){c.limite=v;toast('Limite salvo.')}else{delete c.limite;toast('Limite removido.')}save();render()},
 h25:(el,ev)=>{addCompra()},
 h26:(el,ev)=>{const k=el.dataset.p26_1,i=[...document.querySelectorAll('[data-pagar]')].find(x=>x.dataset.pagar==k);payFat(k,i?+i.value:null)},
