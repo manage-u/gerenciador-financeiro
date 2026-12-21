@@ -310,6 +310,45 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 5h. Aporte necessário para cumprir o prazo: mínimo que chega ao alvo líquido, e nada abaixo
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cdi = 14.5; S.cdb = 100;
+        const prazo = addMes(T, 96);
+        const m = { id: 'mR', nome: 'Inverso', alvo: 100000, atual: 0, prazo };
+        const req = aporteParaPrazo(m);
+        const rate = Math.pow(1 + S.cdi / 100 * S.cdb / 100, 1 / 12) - 1;
+        const n = mRest(prazo);
+        return { req, n, ok: liquidoEm(n, req, 0, rate).net >= 100000, abaixo: liquidoEm(n, req - 1, 0, rate).net < 100000, sem: aporteParaPrazo({ alvo: 1, atual: 0 }) };
+      });
+      ok('aporte necessário para 96 meses fica perto de R$ 622', r.n === 96 && r.req > 615 && r.req < 630, JSON.stringify(r));
+      ok('aporte necessário é o mínimo que chega ao alvo', r.ok && r.abaixo, JSON.stringify(r));
+      ok('sem prazo não há aporte necessário', r.sem === null, JSON.stringify(r));
+      ok('sem erro de página no aporte necessário', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5i. Déficit antes do próximo recebimento: mostrado como problema real, não como "renda infinita"
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.dia = 5; S.renda = 0; S.vari = 0; S.aporte = 0; S.guardado = 0; S.conta = 0; S.incomes = []; S.moves = [];
+        S.bills = [{ id: 'bDef', nome: 'Cartão', valor: 2543.57, data: iso(dPlus(2)), rec: 0, cat: 'Outros' }];
+        save(); render();
+        const end = hzFim();
+        const def = deficitAteReceita(end);
+        const html = rendaMinimaCard(end);
+        return { def, txt: /Déficit de R\$\s+2\.543,57/.test(html) };
+      });
+      ok('déficit antes do recebimento é calculado sem depender da renda', r.def === 2543.57, JSON.stringify(r));
+      ok('o card mostra o déficit antes do recebimento', r.txt === true, JSON.stringify(r));
+      ok('sem erro de página no déficit', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 5b. Pagamento parcial e adiantado de fatura de cartão
     {
       const p = await novaPagina(b, devices['iPhone 13']);
