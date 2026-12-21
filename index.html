@@ -196,6 +196,24 @@ html[data-ui="halo"] .chip{border-radius:999px;background:rgba(255,255,255,.07);
 html[data-ui="halo"] .seg{background:rgba(255,255,255,.06);border-radius:999px}
 html[data-ui="halo"] .seg button.on{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(167,139,250,.6)}
 @media(min-width:761px){html[data-ui="halo"] .card{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}}
+/* Estilo Halo, layout: o Início é uma página aberta. Sem caixa no saldo, métricas em faixa com divisórias e ações em barra flutuante */
+html[data-ui="halo"] .hm-halo{grid-template-columns:1.6fr 1fr;grid-template-areas:"hero hero" "kpi kpi" "evo cat" "prox cat"}
+html[data-ui="halo"] .hm-halo .hero.card{background:none;border:0;border-radius:0;box-shadow:none;padding:12px 0 0;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-ui="halo"] .hm-halo .hero.card::before{display:none}
+html[data-ui="halo"] .hm-halo .big{font-size:clamp(56px,9vw,112px)}
+html[data-ui="halo"] .hm-halo .kp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:none;border:0;box-shadow:none;padding:0;gap:0}
+html[data-ui="halo"] .hm-halo .kp>div{background:none;border:0;box-shadow:none;padding:6px 18px;border-left:1px solid rgba(255,255,255,.1)}
+html[data-ui="halo"] .hm-halo .kp>div:first-child{border-left:0;padding-left:0}
+html[data-ui="halo"] .hm-halo .kp b{font-size:clamp(24px,3vw,34px)}
+@media(min-width:761px){
+ html[data-ui="halo"] main{padding-bottom:110px}
+ html[data-ui="halo"] .hm-halo .hb{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:6;width:max-content;max-width:calc(100% - 48px);padding:7px;border-radius:999px;flex-wrap:nowrap;background:rgba(16,19,31,.8);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(255,255,255,.12);box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+}
+@media(max-width:760px){
+ html[data-ui="halo"] .hm-halo .kp{grid-template-columns:1fr 1fr;row-gap:14px}
+ html[data-ui="halo"] .hm-halo .kp>div:nth-child(odd){border-left:0;padding-left:0}
+}
+
 /* Estilo Aurora: fundo com brilho roxo e barras luminosas */
 html[data-ui="aurora"] body{background:radial-gradient(120% 55% at 90% -10%,rgba(124,92,255,.32),transparent 60%),var(--pg)}
 html[data-ui="aurora"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);box-shadow:0 0 16px rgba(124,92,255,.55)}
@@ -1025,7 +1043,7 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  if(S.foco&&S.foco.includes('planejar'))extras.push(planH());
  if(S.foco&&S.foco.includes('invest'))extras.push(invH());
  if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
- return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'||u=='halo'?'neo':u}">
+ return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
   <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${cent(S.conta)}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${cent(S.guardado)}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
