@@ -49,6 +49,35 @@ html[data-ui] .card.cc-carrossel{background:linear-gradient(180deg,#1a1e2c,#1114
 .cc-det .stats{margin:12px 0 0}
 .kv{display:flex;flex-wrap:wrap;gap:10px 22px;margin:12px 0}.kv>div{min-width:0}.kv label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mu)}.kv b{font-size:17px;font-weight:700}.kv small{display:block;color:var(--mu);font-size:12px}
 .gchart{width:100%;height:auto;display:block;margin:12px 0 4px}.gleg{display:flex;gap:14px;font-size:12px;color:var(--mu);flex-wrap:wrap;margin-bottom:6px}.gleg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}.gleg i.dash{background:repeating-linear-gradient(90deg,var(--mu) 0 4px,transparent 4px 7px)}
+.pl-hero{display:grid;grid-template-columns:1fr;gap:14px;margin:4px 0 16px}
+.hv{font-size:clamp(34px,7vw,52px);font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:4px 0 8px}
+.chip{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--ln);color:var(--ink)}
+.chip.bad{color:var(--wn)}
+.pl-prox{background:var(--raise,transparent);border-radius:18px;padding:14px 16px}
+.pl-prox>b,.pl-prox>small{display:block}.pl-pn{font-size:16px;margin:2px 0}
+.pl-prox .tr{margin:8px 0 6px}
+.pl-kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.pl-kpis .card{margin:0}
+.kpi b{display:block;font-size:20px;margin:4px 0}
+.pl-grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.pl-hero{grid-template-columns:1fr 320px;align-items:center}.pl-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}}
+.donut{width:min(220px,70vw);height:auto;display:block;margin:4px auto 10px}
+.dn-l{font-size:12px;fill:var(--mu);text-transform:uppercase;letter-spacing:.06em}
+.dn-v{font-size:19px;font-weight:700;fill:var(--ink)}
+.plgs{margin-top:4px}
+.plg{display:grid;grid-template-columns:12px minmax(0,1fr) auto 48px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln);background:none;box-shadow:none;border-radius:0}
+.plg i{width:10px;height:10px;border-radius:50%}
+.plg b,.plg small{text-align:right}
+.plg small{color:var(--mu)}
+.pmr{border-bottom:1px solid var(--ln)}
+.pmr summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 0}
+.pmr summary::-webkit-details-marker{display:none}
+.pmi{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700}
+.pmn{min-width:0}.pmn b,.pmn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmn small{color:var(--mu);font-size:12px}
+.pmv{text-align:right}.pmv small{display:block;color:var(--mu);font-size:12px}
+.pmb{padding:2px 0 14px}
+@media(max-width:600px){.pmb{padding-left:0}.pl-kpis{grid-template-columns:1fr}}
 .gcard+.gcard{border-top:1px solid var(--ln);padding-top:16px}.gcard{padding:4px 0 14px}.gt{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.gt b{font-size:16px}.gst{margin:10px 0}.gact{display:grid;gap:8px;margin-top:10px}
 .lim-bar{height:8px;border-radius:99px;background:var(--ln);overflow:hidden;margin:10px 0 6px}
 .lim-bar i{display:block;height:100%;border-radius:99px;background:var(--ac)}
@@ -1308,33 +1337,38 @@ function goalChart(m,pj){if(!pj.ok||pj.n<1)return '';
  return `<svg viewBox="0 0 ${W} ${H}" class="gchart" role="img" aria-label="Evolução prevista de ${E(m.nome)}"><path d="${ln(com)}L${X(N).toFixed(1)},${H-pd}L${X(0).toFixed(1)},${H-pd}Z" fill="var(--ac)" opacity=".14"/><line x1="${pd}" x2="${W-pd}" y1="${Y(m.alvo).toFixed(1)}" y2="${Y(m.alvo).toFixed(1)}" stroke="var(--bl)" stroke-dasharray="3 4" stroke-width="1.2"/><path d="${ln(sem)}" fill="none" stroke="var(--mu)" stroke-width="1.5" stroke-dasharray="4 4"/><path d="${ln(com)}" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${X(N).toFixed(1)}" cy="${Y(m.alvo).toFixed(1)}" r="4" fill="var(--bl)"/></svg><div class="gleg"><span><i style="background:var(--ac)"></i>Com CDB</span><span><i class="dash"></i>Sem rendimento</span><span><i style="background:var(--bl)"></i>Meta</span></div>`}
 function plano(){
  const comLim=S.cats.filter(c=>S.orc[c.n]>0),semLim=S.cats.filter(c=>!(S.orc[c.n]>0));
+ const gastoCat=S.cats.map(c=>({c,g:mesGasto(c.n)})).filter(x=>x.g>0).sort((a,b)=>b.g-a.g),gTot=gastoCat.reduce((a,x)=>a+x.g,0);
  const tot=comLim.reduce((a,c)=>a+S.orc[c.n],0),gs=comLim.reduce((a,c)=>a+mesGasto(c.n),0),rest=tot-gs,pTot=tot?Math.min(100,gs/tot*100):0;
  const ord=[...comLim].sort((a,b)=>mesGasto(b.n)/S.orc[b.n]-mesGasto(a.n)/S.orc[a.n]);
+ const mes=MESL[+T.slice(5,7)-1];
+ const R2=70,C=2*Math.PI*R2;let off=0;
+ const segs=gastoCat.map(x=>{const len=gTot?x.g/gTot*C:0,s=`<circle r="${R2}" cx="90" cy="90" fill="none" stroke="${x.c.c}" stroke-width="22" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 90 90)"/>`;off+=len;return s}).join('');
+ const donut=gTot?`<svg viewBox="0 0 180 180" class="donut" role="img" aria-label="Gastos do mês por categoria"><circle r="${R2}" cx="90" cy="90" fill="none" stroke="var(--ln)" stroke-width="22"/>${segs}<text x="90" y="84" text-anchor="middle" class="dn-l">Gasto</text><text x="90" y="108" text-anchor="middle" class="dn-v">${R0(gTot)}</text></svg>`:'<div class="empty">Sem gastos registrados neste mês.</div>';
+ const legenda=gastoCat.map(x=>`<div class="plg"><i style="background:${x.c.c}"></i><span>${E(x.c.n)}</span><b>${R0(x.g)}</b><small>${Math.round(x.g/gTot*100)}%</small></div>`).join('');
  const linha=c=>{const l=S.orc[c.n]||0,g=mesGasto(c.n),p=l?g/l:0,cor=p>=1?'var(--wn)':p>=.8?'#d9a23a':c.c;
-   const st=!l?`${R0(g)} gasto · sem limite`:p>=1?`<b class="bad">estourou ${R0(g-l)}</b> · ${R0(g)} de ${R0(l)}`:`${R0(g)} de ${R0(l)} · faltam ${R0(l-g)} (${Math.round(p*100)}%)`;
+   const st=p>=1?`<b class="bad">estourou ${R0(g-l)}</b> · ${R0(g)} de ${R0(l)}`:`${R0(g)} de ${R0(l)} · faltam ${R0(l-g)} (${Math.round(p*100)}%)`;
    return `<div class="orr"><div class="on"><i style="background:${c.c}"></i>${E(c.n)}</div><input type="number" min="0" step="10" inputmode="decimal" placeholder="sem limite" value="${l||''}" aria-label="Limite de ${E(c.n)}" data-on-change="h82" data-p82_1="${E(S.cats.indexOf(c))}"><div class="ob"><div class="tr"><i style="width:${Math.min(100,p*100)}%;background:${cor}"></i></div><small>${st}</small></div></div>`};
- const orcCard=`<div class="card"><div class="ch"><h2>Orçamento de ${MESL[+T.slice(5,7)-1]}</h2></div>
-  ${tot?`<div class="kv"><div><label>Orçado</label><b>${R0(tot)}</b><small>${comLim.length} categoria${comLim.length>1?'s':''} com limite</small></div><div><label>Gasto até agora</label><b>${R0(gs)}</b><small>${Math.round(pTot)}% do orçado</small></div><div><label>${rest>=0?'Restante':'Estourado'}</label><b class="${rest<0?'bad':''}">${R0(Math.abs(rest))}</b><small>${rest>=0?'pode gastar':'acima do limite'}</small></div></div><div class="tr" style="margin:6px 0 14px"><i style="width:${pTot}%;background:${gs>tot?'var(--wn)':'var(--ac)'}"></i></div>`:'<div class="empty">Defina um limite em uma categoria para acompanhar o mês.</div>'}
-  ${ord.map(linha).join('')}
-  ${semLim.length?`<details class="nova-det"><summary>Categorias sem limite (${semLim.length})</summary>${semLim.map(linha).join('')}</details>`:''}
-  <p class="note">Você é avisado na Início ao chegar em 80% de um limite.</p></div>`;
- const gcard=m=>{const p=Math.min(100,m.atual/m.alvo*100),ok=m.atual>=m.alvo,pj=projMeta(m),falta=Math.max(0,m.alvo-m.atual);
-   const prazoOk=!m.prazo||pj.dataISO<=m.prazo.slice(0,7);
-   const sit=ok?['Alcançada',''] : !pj.ok?['Sem previsão','w'] : !prazoOk?['Atrasada','w'] : ['No prazo',''];
-   const prev=ok?'—':!pj.ok?'—':`${pj.n} ${pj.n==1?'mês':'meses'}`;
-   const rende=pj.ok&&!ok?`${R0(pj.liq)} <small>(+${pj.pct.toFixed(1)}%)</small>`:'—';
-   const info=ok?'Meta alcançada. Parabéns!':!pj.ok?`Com ${R0(pj.ap)} por mês, a meta não chega. Aumente o aporte mensal.`:`Chega em <b>${pj.data}</b> aportando ${R0(pj.ap)} por mês${pj.ap==0?'':''}, em CDB ${S.cdb}% do CDI (${(pj.a*100).toFixed(1)}% ao ano), líquido de IR.${prazoOk||!m.prazo?'':` <span class="bad">Passa do prazo de ${fd(m.prazo)}/${m.prazo.slice(0,4)}.</span>`}`;
-   return `<div class="gcard"><div class="gt"><b>${E(m.nome)}</b><span class="tag ${sit[1]}">${sit[0]}</span><button class="x" aria-label="Excluir meta" data-on-click="h83" data-p83_1="${E(m.id)}">×</button></div>
-    <div class="mv"><span>${R0(m.atual)}</span> de ${R0(m.alvo)} <em>${Math.round(p)}%</em></div><div class="tr"><i style="width:${p}%;background:${ok?'var(--bl)':'var(--ac)'}"></i></div>${ok?'':goalChart(m,pj)}
-    <div class="kv"><div><label>Falta</label><b>${R0(falta)}</b></div><div><label>Previsão</label><b>${prev}</b></div><div><label>Rende em CDB</label><b>${rende}</b></div></div>
-    <small>${info}</small>
-    ${ok?'':`<div class="gact"><label class="fld">Aporte mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" value="${m.aporteMensal!=null?m.aporteMensal:''}" placeholder="Automático: ${R0(Math.max(0,pj.sm.media))}" aria-label="Aporte mensal da meta" data-on-change="h610" data-p610_1="${E(m.id)}"></label><div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="fld">Aportar agora (R$)<input id="ap${m.id}" type="number" min="0" step="0.01" inputmode="decimal"></label><button class="pri" data-on-click="h84" data-p84_1="${E(m.id)}">Aportar</button></div></div>`}</div>`};
+ const orcCard=`<div class="card"><div class="ch"><h2>Limites de ${mes}</h2></div>
+  ${tot?`<p class="note" style="margin:0 0 6px">${comLim.length} com limite · orçado ${R0(tot)}</p>`:''}
+  ${ord.map(linha).join('')||'<div class="empty">Defina um limite em uma categoria para acompanhar o mês.</div>'}
+  ${semLim.length?`<details class="nova-det"><summary>Categorias sem limite (${semLim.length})</summary>${semLim.map(linha).join('')}</details>`:''}</div>`;
+ const gastoCard=`<div class="card"><div class="ch"><h2>Gastos por categoria</h2></div>${donut}${legenda?`<div class="plgs">${legenda}</div>`:''}</div>`;
  const totGuard=S.metas.reduce((a,m)=>a+m.atual,0),totAlvo=S.metas.reduce((a,m)=>a+m.alvo,0),feitas=S.metas.filter(m=>m.atual>=m.alvo).length;
- const metasCard=`<div class="card"><div class="ch"><h2>Metas</h2></div>
-  ${S.metas.length?`<div class="kv"><div><label>Guardado</label><b>${R0(totGuard)}</b><small>de ${R0(totAlvo)}</small></div><div><label>Metas</label><b>${S.metas.length}</b><small>${feitas} alcançada${feitas==1?'':'s'}</small></div></div>${S.metas.map(gcard).join('')}`:'<div class="empty">Crie uma meta: reserva de emergência, viagem, um equipamento.</div>'}
+ const proxima=S.metas.find(m=>m.atual<m.alvo);
+ const hero=`<section class="pl-hero"><div><small class="mu">Gasto em ${mes}</small><div class="hv">${R(gTot)}</div><span class="chip ${tot&&gs>tot?'bad':''}">${tot?(gs>tot?'estourou '+R0(gs-tot)+' nos limites':Math.round(pTot)+'% do orçado · restam '+R0(rest)):'defina limites para acompanhar'}</span></div>
+   <div class="pl-prox">${proxima?`<small class="mu">Meta em andamento</small><b class="pl-pn">${E(proxima.nome)}</b><div class="tr"><i style="width:${Math.min(100,proxima.atual/proxima.alvo*100)}%;background:var(--ac)"></i></div><small>${R0(proxima.atual)} de ${R0(proxima.alvo)} · ${Math.round(proxima.atual/proxima.alvo*100)}%</small>`:'<small class="mu">Crie uma meta para acompanhar aqui.</small>'}</div></section>`;
+ const kpis=`<div class="pl-kpis"><div class="card kpi"><small class="mu">Restante dos limites</small><b class="${rest<0?'bad':''}">${R(Math.abs(rest))}</b><small>${tot?(rest<0?'acima do orçado':'pode gastar'):'sem limites definidos'}</small></div><div class="card kpi"><small class="mu">Guardado em metas</small><b>${R(totGuard)}</b><small>${S.metas.length?`de ${R0(totAlvo)} · ${feitas} alcançada${feitas==1?'':'s'}`:'nenhuma meta ainda'}</small></div></div>`;
+ const metaRow=m=>{const p=Math.min(100,m.atual/m.alvo*100),ok=m.atual>=m.alvo,pj=projMeta(m),prazoOk=!m.prazo||pj.dataISO<=m.prazo.slice(0,7),cor=ok?'var(--bl)':'var(--ac)';
+   const sub=ok?'Alcançada':!pj.ok?'Sem previsão no ritmo atual':`Previsão ${pj.data}${prazoOk?'':' · passa do prazo'}`;
+   const info=ok?'Meta alcançada. Parabéns!':!pj.ok?`Com ${R0(pj.ap)} por mês, a meta não chega. Aumente o aporte mensal.`:`Aportando ${R0(pj.ap)} por mês, em CDB ${S.cdb}% do CDI. Rende ${R0(pj.liq)} líquido (+${pj.pct.toFixed(1)}%).`;
+   return `<details class="pmr"><summary><span class="pmi" style="background:${cor}">${E(m.nome.charAt(0).toUpperCase())}</span><span class="pmn"><b>${E(m.nome)}</b><small>${sub}</small></span><span class="pmv"><b>${R0(m.atual)}</b><small>de ${R0(m.alvo)}</small></span><span class="chip">${Math.round(p)}%</span></summary>
+    <div class="pmb"><div class="tr"><i style="width:${p}%;background:${cor}"></i></div>${ok?'':goalChart(m,pj)}<p class="note" style="margin:8px 0">${info}</p>
+    ${ok?'':`<div class="gact"><label class="fld">Aporte mensal (R$)<input type="number" step="0.01" min="0" inputmode="decimal" value="${m.aporteMensal!=null?m.aporteMensal:''}" placeholder="Automático: ${R0(Math.max(0,pj.sm.media))}" aria-label="Aporte mensal da meta" data-on-change="h610" data-p610_1="${E(m.id)}"></label><div class="row" style="flex-wrap:nowrap;align-items:flex-end"><label class="fld">Aportar agora (R$)<input id="ap${m.id}" type="number" min="0" step="0.01" inputmode="decimal"></label><button class="pri" data-on-click="h84" data-p84_1="${E(m.id)}">Aportar</button></div></div>`}
+    <div class="row" style="margin-top:10px"><button class="gh" aria-label="Excluir meta" data-on-click="h83" data-p83_1="${E(m.id)}">Excluir meta</button></div></div></details>`};
+ const metasCard=`<div class="card"><div class="ch"><h2>Metas</h2></div>${S.metas.length?S.metas.map(metaRow).join(''):'<div class="empty">Crie uma meta: reserva de emergência, viagem, um equipamento.</div>'}
   <details class="nova-det" ${S.metas.length?'':'open'}><summary class="pri nova-sum">+ Nova meta</summary><div class="row"><label class="fld w2">Nome<input id="mn" placeholder="Ex.: Reserva de emergência"></label><label class="fld">Valor alvo<input id="ma" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="fld">Já tenho<input id="mi" type="number" min="0" step="0.01" inputmode="decimal"></label><label class="fld">Prazo (opcional)<input id="mp" type="date" min="${T}"></label><button class="pri" data-on-click="h87">Criar meta</button></div></details></div>`;
- return `<div class="row" style="margin-bottom:16px"><button class="gh" data-on-click="h85">Relatório do mês (imprimir ou PDF)</button><button class="gh" data-on-click="h86">Vencimentos no calendário (.ics)</button></div><div class="two">${orcCard}<div>${metasCard}
- <div class="card" style="margin-top:20px"><h2>Conferir saldo</h2><p class="note" style="margin:0 0 12px">Saldo calculado pelo app: <b>${R(S.conta)}</b>. Digite o saldo que aparece no seu banco para ver a diferença.</p><div class="row" style="flex-wrap:nowrap"><input id="sr" type="number" step="0.01" inputmode="decimal" placeholder="Saldo real no banco" data-on-input="h88"><button class="gh" data-on-click="h89">Ajustar saldo</button></div><p class="note" id="sd"></p></div></div></div>${recCard()}${pnCard()}${bancosCard()}`}
+ return `<div class="row" style="margin-bottom:12px"><button class="gh" data-on-click="h85">Relatório do mês (imprimir ou PDF)</button><button class="gh" data-on-click="h86">Vencimentos no calendário (.ics)</button></div>${hero}${kpis}<div class="pl-grid">${gastoCard}${orcCard}</div><div style="margin-top:16px">${metasCard}</div>
+ <div class="card" style="margin-top:16px"><h2>Conferir saldo</h2><p class="note" style="margin:0 0 12px">Saldo calculado pelo app: <b>${R(S.conta)}</b>. Digite o saldo que aparece no seu banco para ver a diferença.</p><div class="row" style="flex-wrap:nowrap"><input id="sr" type="number" step="0.01" inputmode="decimal" placeholder="Saldo real no banco" data-on-input="h88"><button class="gh" data-on-click="h89">Ajustar saldo</button></div><p class="note" id="sd"></p></div>${recCard()}${pnCard()}${bancosCard()}`}
 function qaParse(t){const low=t.toLowerCase(),m=t.replace(/R\$/gi,'').match(/\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?/);let v=0,d=T;if(m){let x=m[0];x=x.includes(',')?x.replace(/\./g,'').replace(',','.'):x;v=+x||0}
  if(/ontem/.test(low)){const q=new Date();q.setDate(q.getDate()-1);d=iso(q)}
  const c=(S.cats.find(c=>low.includes(c.n.toLowerCase().split(' ')[0]))||{}).n||'';return{v,d,c,desc:t.replace(/R\$/gi,'').replace(m?m[0]:'','').replace(/ontem|hoje/gi,'').replace(/\s+/g,' ').trim()}}
