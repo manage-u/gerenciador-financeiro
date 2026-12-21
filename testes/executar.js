@@ -58,7 +58,7 @@ async function preparar(p, extra='') {
       await preparar(p);
       await p.evaluate(() => { location.hash = 'geral'; });
       await p.waitForTimeout(200);
-      const f = await p.evaluate(() => (document.querySelector('.sv-r') || {}).textContent || '');
+      const f = await p.evaluate(() => (document.querySelector('.sv-big .sv-cur') || {}).textContent || '');
       ok('"Em conta" formatado em R$', /R\$/.test(f), `texto: "${f}"`);
       await p.close();
     }
@@ -70,7 +70,20 @@ async function preparar(p, extra='') {
       await p.evaluate(() => { location.hash = 'geral'; });
       await p.waitForTimeout(150);
       const v = await p.evaluate(() => document.querySelector('input[data-on-change="h11"]').value);
-      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0.98', `valor: "${v}"`);
+      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0,98', `valor: "${v}"`);
+      await p.close();
+    }
+
+    // 3c. Digitar no número grande aceita milhar e vírgula (formato brasileiro)
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      await p.evaluate(() => { const i = document.querySelector('input[data-on-change="h11"]'); i.value = '1.234,56'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+      await p.waitForTimeout(150);
+      const c = await p.evaluate(() => S.conta);
+      ok('digitar "1.234,56" no saldo grava 1234.56', c === 1234.56, `S.conta: ${c}`);
       await p.close();
     }
 
