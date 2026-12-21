@@ -179,6 +179,13 @@ main:has(.cc-wrap) .cc-arc{height:auto;flex:1;min-height:0}
 .bv-l li span{color:var(--mu);font-size:14px}
 .bv-nome{margin-bottom:14px}
 .bv-acts{justify-content:flex-start}
+/* Estilo Vidro: escuro, cards de vidro e destaque iridescente (azul-violeta) */
+html[data-ui="vidro"] body{background:radial-gradient(90% 50% at 15% -5%,rgba(139,124,255,.28),transparent 60%),radial-gradient(70% 45% at 100% 100%,rgba(96,165,250,.14),transparent 60%),var(--pg)}
+html[data-ui="vidro"] .card{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(0,0,0,.35)}
+html[data-ui="vidro"] .hero.card,html[data-ui="vidro"] .pl-prox{background:linear-gradient(120deg,rgba(124,92,255,.5),rgba(96,165,250,.22) 45%,rgba(244,114,182,.2) 70%,rgba(134,239,172,.16)),rgba(20,22,40,.6);border-color:rgba(255,255,255,.18)}
+html[data-ui="vidro"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);box-shadow:0 0 14px rgba(124,92,255,.5)}
+html[data-ui="vidro"] .chip{background:rgba(255,255,255,.1)}
+@media (max-width:600px){html[data-ui="vidro"] .card{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.07)}}
 /* Estilo Aurora: fundo com brilho roxo e barras luminosas */
 html[data-ui="aurora"] body{background:radial-gradient(120% 55% at 90% -10%,rgba(124,92,255,.32),transparent 60%),var(--pg)}
 html[data-ui="aurora"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);box-shadow:0 0 16px rgba(124,92,255,.55)}
@@ -746,8 +753,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const TH={hibrido:{n:'Híbrido',bg:'#ece3d4',ink:'#1c3336',ac:'#0e5159',fe:'#0e5159',bl:'#2f7683',wn:'#a8432f'},claro:{n:'Claro',bg:'#e9eef0',ink:'#16303a',ac:'#0b5d6b',fe:'#0b5d6b',bl:'#2c7da0',wn:'#b0432f'},escuro:{n:'Escuro',bg:'#182224',ink:'#e9e3d6',ac:'#4fb3ab',fe:'#4fb3ab',bl:'#7ac0cc',wn:'#e8906d'},salvia:{n:'Sálvia',bg:'#ebe6df',ink:'#3d3a36',ac:'#4f7d66',fe:'#9a6459',bl:'#6f8fa0',wn:'#b0523f'},oliva:{n:'Oliva',bg:'#1d1e20',ink:'#e6e6dc',ac:'#9aa760',fe:'#6f7a3a',bl:'#c3cf7e',wn:'#e2735f'}};
 const THEMES=[...Object.keys(TH).map(k=>[k,TH[k].n]),['custom','Imagem']],CF=[['bg','Fundo'],['ink','Texto'],['ac','Destaque'],['fe','Card principal'],['bl','Gráficos'],['wn','Alertas']];
-const UIS=[['neo','Neo','Relevo suave, o padrão'],['mono','Mono','Clean, preto e branco'],['lime','Lime','Trilho preto e verde-limão'],['noir','Noir','Escuro, menu no topo'],['aurora','Aurora','Escuro, roxo e luminoso, com gráficos em brilho']];
-const UIP={aurora:{pg:'#0a0c18',bg:'#121629',cd:'#181d33',ink:'#eef0ff',ac:'#a78bfa',fe:'#7c5cff',bl:'#a78bfa',wn:'#f472b6'},mono:{pg:'#e9ebf0',bg:'#ffffff',cd:'#f1f4fa',ink:'#0c0c0e',ac:'#0c0c0e',fe:'#0c0c0e',bl:'#8b909a',wn:'#d4472a'},lime:{pg:'#a9ad9a',bg:'#eaece0',cd:'#ffffff',ink:'#0b0b0b',ac:'#0b0b0b',fe:'#c6ef4e',bl:'#5f9e0a',wn:'#d9482b'},noir:{pg:'#bdb9c3',bg:'#0c0f14',cd:'#151a21',ink:'#f2f4f6',ac:'#b6f500',fe:'#b6f500',bl:'#44d6b0',wn:'#ff7b5c'}};
+const UIS=[['neo','Neo','Relevo suave, o padrão'],['mono','Mono','Clean, preto e branco'],['lime','Lime','Trilho preto e verde-limão'],['noir','Noir','Escuro, menu no topo'],['aurora','Aurora','Escuro, roxo e luminoso, com gráficos em brilho'],['vidro','Vidro','Escuro, cards de vidro e brilho iridescente']];
+const UIP={vidro:{pg:'#07080d',bg:'#0e1018',cd:'#14161f',ink:'#f4f5fb',ac:'#8b7cff',fe:'#7c5cff',bl:'#a6b4ff',wn:'#ff7a9a'},aurora:{pg:'#0a0c18',bg:'#121629',cd:'#181d33',ink:'#eef0ff',ac:'#a78bfa',fe:'#7c5cff',bl:'#a78bfa',wn:'#f472b6'},mono:{pg:'#e9ebf0',bg:'#ffffff',cd:'#f1f4fa',ink:'#0c0c0e',ac:'#0c0c0e',fe:'#0c0c0e',bl:'#8b909a',wn:'#d4472a'},lime:{pg:'#a9ad9a',bg:'#eaece0',cd:'#ffffff',ink:'#0b0b0b',ac:'#0b0b0b',fe:'#c6ef4e',bl:'#5f9e0a',wn:'#d9482b'},noir:{pg:'#bdb9c3',bg:'#0c0f14',cd:'#151a21',ink:'#f2f4f6',ac:'#b6f500',fe:'#b6f500',bl:'#44d6b0',wn:'#ff7b5c'}};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toH=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const x=hx(a),y=hx(b);return toH(x.map((v,i)=>v+(y[i]-v)*t))},rgba=(h,a)=>'rgba('+hx(h).join(',')+','+a+')';
 const lum=h=>{const[r,g,b]=hx(h).map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*r+0.7152*g+0.0722*b};
@@ -775,7 +782,7 @@ function fixIds(r){
 function clean(o){o=o&&typeof o=='object'&&!Array.isArray(o)?o:{};const r=JSON.parse(JSON.stringify(DEF));
  Object.keys(DEF).forEach(k=>{if(typeof DEF[k]=='number'&&o[k]!=null&&o[k]!==''&&Number.isFinite(+o[k]))r[k]=+o[k]});
  r.tema=THEMES.some(t=>t[0]==o.tema)?o.tema:(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'hibrido');
- r.avisos=o.avisos===true;r.ui=['neo','mono','lime','noir','aurora'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
+ r.avisos=o.avisos===true;r.ui=['neo','mono','lime','noir','aurora','vidro'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
  const hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||''),CK=['bg','ink','ac','fe','bl','wn'];
  r.cores={};THEMES.forEach(([k])=>{const c=o.cores&&o.cores[k];if(c&&typeof c=='object'){const q={};CK.forEach(f=>{if(hexOk(c[f]))q[f]=c[f]});r.cores[k]=q}});
  r.custom=o.custom&&CK.every(f=>hexOk(o.custom[f]))?CK.reduce((a,f)=>(a[f]=o.custom[f],a),{}):null;
@@ -809,6 +816,7 @@ const NS='border-radius:9px;box-shadow:2px 2px 5px #c9b99f,-2px -2px 5px #fffdf7
 const PV={neo:['#ece3d4',pb(6,6,22,64,'#ece3d4','border-radius:8px;box-shadow:2px 2px 5px #c9b99f,-2px -2px 5px #fffdf7')+pb(34,6,40,28,'#0e5159',NS)+pb(78,6,36,28,'#ece3d4',NS)+pb(34,40,80,30,'#ece3d4',NS)],
  mono:['#fff',pb(0,0,28,76,'#fff','border-right:1px solid #e3e5ea')+pb(5,12,18,8,'#111','border-radius:4px')+pb(34,6,26,26,'#111','border-radius:7px')+pb(64,6,26,26,'#f1f4fa','border-radius:7px')+pb(94,6,20,26,'#f1f4fa','border-radius:7px')+pb(34,38,80,32,'#f1f4fa','border-radius:7px')],
  lime:['#a9ad9a',pb(3,3,114,70,'#eaece0','border-radius:12px')+pb(7,7,16,62,'#0b0b0b','border-radius:8px')+pb(28,7,40,26,'#c6ef4e','border-radius:7px')+pb(72,7,41,26,'#fff','border-radius:7px')+pb(28,37,85,32,'#fff','border-radius:7px')],
+ vidro:['#07080d',pb(8,8,104,18,'rgba(255,255,255,.08)','border-radius:6px')+pb(8,32,50,36,'#7c5cff','border-radius:6px')+pb(62,32,50,36,'rgba(255,255,255,.08)','border-radius:6px')],
  aurora:['#0a0c18',pb(8,8,104,18,'#181d33','border-radius:6px')+pb(8,32,50,36,'#7c5cff','border-radius:8px')+pb(64,32,48,16,'#181d33','border-radius:6px')+pb(64,52,48,16,'#181d33','border-radius:6px')+pb(8,74,104,8,'#a78bfa','border-radius:4px')],noir:['#0c0f14',pb(18,6,84,10,'#f4f5f0','border-radius:6px')+pb(56,8,22,6,'#b6f500','border-radius:4px')+pb(8,22,34,48,'#151a21',DK)+pb(46,22,36,22,'#b6f500','border-radius:7px')+pb(86,22,26,48,'#151a21',DK)+pb(46,48,36,22,'#151a21',DK)]};
 const uiCard=()=>`<div class="card"><h2>Estilo da interface</h2><div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${UIS.map(([k,l,d])=>`<button class="tc ${(S.ui||'neo')==k?'on':''}" aria-pressed="${(S.ui||'neo')==k}" data-on-click="h9" data-p9_1="${E(k)}"><span class="pv" style="background:${PV[k][0]}">${PV[k][1]}</span>${l}<small style="font-weight:400;color:var(--mu)">${d}</small></button>`).join('')}</div><p class="note">Cada estilo muda o layout inteiro. Seus dados e o backup continuam os mesmos.</p></div>`;
 const dump=ub=>JSON.stringify({app:'meu-caixa',v:5,appv:VER,exportedAt:new Date().toISOString(),data:{...S,ub:ub||S.ub}},null,1);
@@ -1007,7 +1015,7 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  if(S.foco&&S.foco.includes('planejar'))extras.push(planH());
  if(S.foco&&S.foco.includes('invest'))extras.push(invH());
  if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
- return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'?'neo':u}">
+ return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'||u=='vidro'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
   <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${cent(S.conta)}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${cent(S.guardado)}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
