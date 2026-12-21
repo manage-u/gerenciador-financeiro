@@ -164,6 +164,9 @@ main:has(.cc-wrap) .cc-arc{height:auto;flex:1;min-height:0}
 .cc-bigcard{position:relative;width:100%;aspect-ratio:1.6/1;max-height:200px;border-radius:22px;padding:18px 20px;color:#fff;background:var(--bg);box-shadow:0 18px 34px -14px rgba(0,0,0,.45);margin-bottom:14px;display:block}
 .cc-bigcard .cc-brand{display:block;font-weight:800;font-size:22px;line-height:1.2;overflow-wrap:anywhere}
 .cc-bigcard .cc-meta{position:absolute;left:20px;bottom:16px;font-size:13px;opacity:.9}
+.cc-cor{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.cc-cor button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;background:var(--sw);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cc-cor button.on{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sw)}
 .cc-bigcard .cc-num-big{position:absolute;left:20px;right:16px;bottom:44px;font-size:17px;letter-spacing:.08em;font-weight:600;opacity:.92;white-space:nowrap;overflow:hidden}
 .cc-detpage{display:grid;gap:16px;min-width:0;border-radius:22px;padding:12px;background:linear-gradient(180deg,var(--ca,#6d28d9) 0,color-mix(in srgb,var(--ca,#6d28d9) 28%,transparent) 320px,transparent 620px)}
 #ccDet{border-radius:22px;padding:12px;background:linear-gradient(180deg,var(--ca,#6d28d9) 0,color-mix(in srgb,var(--ca,#6d28d9) 28%,transparent) 320px,transparent 620px)}
@@ -1028,6 +1031,9 @@ function contas(){const op=opens(dPlus(60)),tot=op.reduce((a,o)=>a+o.b.valor,0),
 
 let CSEL=null;
 const CC_SOLID=['#6d28d9','#ea580c','#0f766e','#1d4ed8','#be123c'];
+const CC_NOMES=['Roxo','Laranja','Verde','Azul','Vermelho'];
+const corOf=(c,i)=>{const v=c&&c.cor;return Number.isInteger(v)&&v>=0&&v<CC_COR.length?v:i%CC_COR.length};
+const ccCorHTML=(c,idx)=>`<div class="cc-cor" role="group" aria-label="Cor do cartão">${CC_SOLID.map((h,j)=>`<button type="button" class="${corOf(c,idx)==j?'on':''}" style="--sw:${h}" aria-label="Cor ${CC_NOMES[j]}" aria-pressed="${corOf(c,idx)==j}" data-on-click="h620" data-p620_1="${E(c.id)}" data-p620_2="${j}"></button>`).join('')}</div>`;
 const CC_COR=['linear-gradient(135deg,#6d28d9,#a78bfa)','linear-gradient(135deg,#ea580c,#fbbf24)','linear-gradient(135deg,#0f766e,#34d399)','linear-gradient(135deg,#1d4ed8,#60a5fa)','linear-gradient(135deg,#be123c,#fb7185)'];
 let CANG=0,CDRAG=null,CTIMER=null,CVIEW='lista';
 const ccPC=()=>window.matchMedia('(min-width:900px)').matches;const CC_PASSO=40;
@@ -1038,7 +1044,7 @@ function ccPaint(anim){const st=document.getElementById('ccArc');if(!st)return;s
  st.querySelectorAll('.cc-tk').forEach((t,k)=>{const bb=(k-10)*8*Math.PI/180;t.style.left=(cx+Rt*Math.cos(bb)-2)+'px';t.style.top=(cy+Rt*Math.sin(bb)-2)+'px'});
  const go=st.querySelector('.cc-go');if(go){go.style.left=(cx+Rt-22)+'px';go.style.top=(cy-22)+'px'}
 }
-function ccSync(){const N=ccN();if(!N)return;const i=ccIdx(),c=S.cards[i];const hn=document.getElementById('ccHubN');if(hn)hn.textContent=(i+1)+' de '+N;document.querySelectorAll('#ccArc .cc-card').forEach(b=>{const on=+b.dataset.cci===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(CSEL!==c.id){CSEL=c.id;const d=document.getElementById('ccDet');if(d)d.innerHTML=ccDetHTML(c)}const dd=document.getElementById('ccDet');if(dd)dd.style.setProperty('--ca',CC_SOLID[i%CC_SOLID.length]);}
+function ccSync(){const N=ccN();if(!N)return;const i=ccIdx(),c=S.cards[i];const hn=document.getElementById('ccHubN');if(hn)hn.textContent=(i+1)+' de '+N;document.querySelectorAll('#ccArc .cc-card').forEach(b=>{const on=+b.dataset.cci===i;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(CSEL!==c.id){CSEL=c.id;const d=document.getElementById('ccDet');if(d)d.innerHTML=ccDetHTML(c)}const dd=document.getElementById('ccDet');if(dd)dd.style.setProperty('--ca',CC_SOLID[corOf(k,i)]);}
 function ccSnap(t){const N=ccN();if(!N)return;CANG=Math.min(0,Math.max(-(N-1)*CC_PASSO,t));ccPaint(true);ccSync()}
 function ccStep(d){const N=ccN();if(!N)return;ccSnap(-Math.min(N-1,Math.max(0,ccIdx()+d))*CC_PASSO)}
 function ccSnapNear(){ccSnap(-ccIdx()*CC_PASSO)}
@@ -1073,17 +1079,17 @@ function faturas(){
  if(!cards.some(c=>c.id==CSEL))CSEL=cards[0].id;
  const N=cards.length,idx=cards.findIndex(c=>c.id==CSEL),c=cards[idx];
  if(ccIdx()!==idx)CANG=-idx*CC_PASSO;
- const cardsHTML=cards.map((k,i)=>`<button class="cc-card${i==idx?' on':''}" style="--bg:${CC_COR[i%CC_COR.length]}" data-cci="${i}" aria-label="${E(k.nome)}" aria-pressed="${i==idx}"><span class="cc-brand">${E(k.nome)}</span><span class="cc-num">•••• •••• •••• ${["4821","0937","5360","2714","8806"][i%5]}</span><span class="cc-meta">Fecha ${k.fecha} · vence ${k.venc}</span></button>`).join('');
+ const cardsHTML=cards.map((k,i)=>`<button class="cc-card${i==idx?' on':''}" style="--bg:${CC_COR[corOf(k,i)]}" data-cci="${i}" aria-label="${E(k.nome)}" aria-pressed="${i==idx}"><span class="cc-brand">${E(k.nome)}</span><span class="cc-num">•••• •••• •••• ${["4821","0937","5360","2714","8806"][i%5]}</span><span class="cc-meta">Fecha ${k.fecha} · vence ${k.venc}</span></button>`).join('');
  const tks=Array.from({length:21},(_,k)=>`<span class="cc-tk"></span>`).join('');
  const arc=`<div class="cc-arc" id="ccArc" tabindex="0" aria-label="Cartões: arraste para cima ou para baixo, ou use as setas">${cardsHTML}${tks}<button class="cc-go" data-on-click="h603" aria-label="Próximo cartão">›</button><span class="cc-count" id="ccHubN">${idx+1} de ${N}</span></div>`;
  const nav=`<div class="cc-nav"><p class="note">arraste a roda</p></div>`;
  const compra=`<div class="card"><h2>Registrar compra neste cartão</h2><div class="row"><label class="fld">Cartão<select id="instCard">${cards.map(k=>`<option value="${E(k.id)}"${k.id==c.id?' selected':''}>${E(k.nome)}</option>`).join('')}</select></label><label class="fld w2">Descrição<input id="instDesc" placeholder="Ex.: compra de equipamento"></label><label class="fld">Data da compra<input id="instData" type="date" value="${T}"></label><label class="fld">Valor total<input id="instTotal" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label class="fld">Parcelas<input id="instCount" type="number" min="1" step="1" value="1"></label><label class="fld">Categoria<select id="instCat">${opt('Outros')}</select></label><button class="pri" data-on-click="h25">Registrar</button></div><p id="instMsg" class="note" style="color:var(--wn)"></p><p class="note">Use 1 parcela para compra à vista no cartão. Pagar uma fatura baixa o saldo pelo total e lança cada compra em Gastos, na data de hoje.</p></div>`;
  const novo=`<details class="cc-novo-top"><summary>+ Adicionar</summary>${formNovo}</details>`;
  if(!ccPC()){
-  if(CVIEW=='detalhe')return `<div class="cc-detpage" style="--ca:${CC_SOLID[idx%CC_SOLID.length]}"><button class="gh cc-back" data-on-click="h604">‹ Cartões</button><div class="cc-bigcard" style="--bg:${CC_COR[idx%CC_COR.length]}"><span class="cc-brand">${E(c.nome)}</span><span class="cc-num-big">•••• •••• •••• ${["4821","0937","5360","2714","8806"][idx%5]}</span><span class="cc-meta">Fecha ${c.fecha} · vence ${c.venc}</span></div>${ccDetHTML(c)}${compra}</div>`;
+  if(CVIEW=='detalhe')return `<div class="cc-detpage" style="--ca:${CC_SOLID[corOf(c,idx)]}"><button class="gh cc-back" data-on-click="h604">‹ Cartões</button><div class="cc-bigcard" style="--bg:${CC_COR[corOf(c,idx)]}"><span class="cc-brand">${E(c.nome)}</span><span class="cc-num-big">•••• •••• •••• ${["4821","0937","5360","2714","8806"][idx%5]}</span><span class="cc-meta">Fecha ${c.fecha} · vence ${c.venc}</span></div>${ccCorHTML(c,idx)}${ccDetHTML(c)}${compra}</div>`;
   return `<div class="cc-wrap"><aside class="cc-side"><div class="card cc-carrossel"><div class="cc-top"><h2>Seus cartões</h2><div class="cc-acts">${novo}<button class="cc-open-top" data-on-click="h605">Abrir cartão ›</button></div></div>${arc}${nav}</div></aside></div>`;
  }
- return `<div class="cc-wrap"><aside class="cc-side"><div class="card cc-carrossel"><div class="cc-top"><h2>Seus cartões</h2>${novo}</div>${arc}${nav}</div></aside><div class="cc-main"><div id="ccDet" style="--ca:${CC_SOLID[idx%CC_SOLID.length]}">${ccDetHTML(c)}</div>${compra}</div></div>`;
+ return `<div class="cc-wrap"><aside class="cc-side"><div class="card cc-carrossel"><div class="cc-top"><h2>Seus cartões</h2>${novo}</div>${arc}${nav}</div></aside><div class="cc-main">${ccCorHTML(c,idx)}<div id="ccDet" style="--ca:${CC_SOLID[corOf(c,idx)]}">${ccDetHTML(c)}</div>${compra}</div></div>`;
 }
 function calc(){
  const end=new Date(+Y,11,31),sm=sim(0,end),C=sm.C,D=sm.D;CALC={C,D};
@@ -1728,6 +1734,7 @@ h21:(el,ev)=>{editBill(el.dataset.p21_1)},
 h22:(el,ev)=>{askDel(el.dataset.p22_1)},
 h23:(el,ev)=>{const id=el.dataset.p23_1;if(cartaoTemParcelas(id)){toast('Este cartão tem parcelamentos lançados. Exclua os parcelamentos dele antes de remover o cartão.');return}BDC=id;render()},
 h601:(el,ev)=>{CSEL=el.dataset.p601_1;render()},
+h620:(el,ev)=>{const c=cardById(el.dataset.p620_1);if(!c)return;c.cor=+el.dataset.p620_2;save();render()},
 h602:(el,ev)=>{ccStep(-1)},
 h604:(el,ev)=>{CVIEW='lista';render()},
 h605:(el,ev)=>{CVIEW='detalhe';render()},
