@@ -179,27 +179,23 @@ main:has(.cc-wrap) .cc-arc{height:auto;flex:1;min-height:0}
 .bv-l li span{color:var(--mu);font-size:14px}
 .bv-nome{margin-bottom:14px}
 .bv-acts{justify-content:flex-start}
-/* Estilo Prisma: uma só navegação em todas as telas (dock flutuante), seções numeradas com fio de prisma e herói com borda iridescente */
-html[data-ui="prisma"] body{background:radial-gradient(70% 45% at 50% -12%,rgba(124,92,255,.2),transparent 70%),var(--pg)}
-html[data-ui="prisma"] .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015)),var(--cd);border:1px solid rgba(255,255,255,.08);border-radius:22px;box-shadow:0 14px 36px -18px rgba(0,0,0,.6)}
-html[data-ui="prisma"] .card::before{content:"";position:absolute;left:22px;right:22px;top:-1px;height:1px;background:linear-gradient(90deg,transparent,#a78bfa,#60a5fa,#f472b6,transparent);opacity:.8;pointer-events:none}
-html[data-ui="prisma"] .card.hero::before{display:none}
-html[data-ui="prisma"] .card.hero,html[data-ui="prisma"] .hm .hero.card,html[data-ui="prisma"] .pl-prox{background:radial-gradient(120% 100% at 0% 0%,rgba(124,92,255,.2),transparent 60%),linear-gradient(#10131f,#10131f) padding-box,linear-gradient(120deg,#8b7cff,#60a5fa 35%,#f472b6 65%,#86efac) border-box;border:1px solid transparent;box-shadow:0 24px 60px -24px rgba(124,92,255,.45)}
-html[data-ui="prisma"] .big,html[data-ui="prisma"] .kp b,html[data-ui="prisma"] .kv b{font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-html[data-ui="prisma"] .card>h2{text-transform:uppercase;font-size:12.5px;letter-spacing:.12em;color:var(--mu)}
-html[data-ui="prisma"] .hm{counter-reset:sec}
-html[data-ui="prisma"] .hm>.card:not(.hero){counter-increment:sec}
-html[data-ui="prisma"] .hm>.card:not(.hero)>h2:first-child::before{content:counter(sec,decimal-leading-zero);display:block;font-size:11px;letter-spacing:.2em;color:#a78bfa;margin-bottom:4px;font-variant-numeric:tabular-nums}
-@media(min-width:761px){
- html[data-ui="prisma"] .app{display:block;width:100%;max-width:none;margin:0;gap:0}
- html[data-ui="prisma"] nav.side{position:fixed;left:50%;right:auto;top:auto;bottom:18px;transform:translateX(-50%);width:min(900px,calc(100% - 48px));margin:0;padding:6px;border-radius:999px;background:rgba(16,19,31,.78);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px -12px rgba(0,0,0,.6);z-index:5}
- html[data-ui="prisma"] .brand,html[data-ui="prisma"] .ng{display:none}
- html[data-ui="prisma"] #nv{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
- html[data-ui="prisma"] #nv button{flex:0 0 auto;flex-direction:row;width:auto;margin:0;padding:9px 14px;border-radius:999px;font-size:13px;white-space:nowrap;justify-content:center;gap:8px}
- html[data-ui="prisma"] #nv button.on{background:linear-gradient(120deg,rgba(124,92,255,.38),rgba(96,165,250,.2));color:#fff;box-shadow:inset 0 0 0 1px rgba(167,139,250,.5)}
- html[data-ui="prisma"] main{max-width:1180px;margin:0 auto;padding:24px 32px 130px}
-}
-
+/* Estilo Halo: uma luz no alto da tela, números finos, barras de escala com marcador e painéis de vidro fosco */
+html[data-ui="halo"] body{background:radial-gradient(90% 60% at 50% -20%,rgba(96,118,255,.2),transparent 70%),#06070c}
+html[data-ui="halo"] body::before{content:"";position:fixed;top:-40px;left:50%;width:380px;height:58vh;transform:translateX(-50%);background:linear-gradient(180deg,rgba(221,214,254,.8),rgba(124,92,255,.32) 42%,transparent 82%);filter:blur(28px);opacity:.5;pointer-events:none;z-index:0}
+html[data-ui="halo"] .app{position:relative;z-index:1}
+html[data-ui="halo"] .card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02)),rgba(14,16,26,.74);border:1px solid rgba(255,255,255,.1);border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px -28px rgba(0,0,0,.8)}
+html[data-ui="halo"] .card.hero,html[data-ui="halo"] .hm .hero.card,html[data-ui="halo"] .pl-prox{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.015)),rgba(10,12,22,.82);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 30px 70px -30px rgba(124,92,255,.5)}
+html[data-ui="halo"] .hm .hero.card::before,html[data-ui="halo"] .pl-prox::before{content:"";position:absolute;left:50%;top:-1px;width:50%;height:1px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,#ddd6fe,transparent);pointer-events:none}
+html[data-ui="halo"] .big{font-weight:300;font-size:clamp(44px,7vw,76px);letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1}
+html[data-ui="halo"] .kp b,html[data-ui="halo"] .kv b{font-weight:300;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+html[data-ui="halo"] .card>h2{font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#9aa3bf}
+html[data-ui="halo"] .tr,html[data-ui="halo"] .lim-bar{overflow:visible;border-radius:99px;background:rgba(255,255,255,.08)}
+html[data-ui="halo"] .tr i,html[data-ui="halo"] .lim-bar i{position:relative;border-radius:99px;background:linear-gradient(90deg,#8b7cff,#60a5fa 55%,#f9a8d4);box-shadow:0 0 14px rgba(139,124,255,.4)}
+html[data-ui="halo"] .tr i::after,html[data-ui="halo"] .lim-bar i::after{content:"";position:absolute;right:-6px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(139,124,255,.25),0 0 16px #a78bfa}
+html[data-ui="halo"] .chip{border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+html[data-ui="halo"] .seg{background:rgba(255,255,255,.06);border-radius:999px}
+html[data-ui="halo"] .seg button.on{background:rgba(255,255,255,.14);box-shadow:inset 0 0 0 1px rgba(167,139,250,.6)}
+@media(min-width:761px){html[data-ui="halo"] .card{backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%)}}
 /* Estilo Aurora: fundo com brilho roxo e barras luminosas */
 html[data-ui="aurora"] body{background:radial-gradient(120% 55% at 90% -10%,rgba(124,92,255,.32),transparent 60%),var(--pg)}
 html[data-ui="aurora"] .bc i{background:linear-gradient(180deg,#c4b5fd,#6d4aff);box-shadow:0 0 16px rgba(124,92,255,.55)}
@@ -767,8 +763,8 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const okD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const TH={hibrido:{n:'Híbrido',bg:'#ece3d4',ink:'#1c3336',ac:'#0e5159',fe:'#0e5159',bl:'#2f7683',wn:'#a8432f'},claro:{n:'Claro',bg:'#e9eef0',ink:'#16303a',ac:'#0b5d6b',fe:'#0b5d6b',bl:'#2c7da0',wn:'#b0432f'},escuro:{n:'Escuro',bg:'#182224',ink:'#e9e3d6',ac:'#4fb3ab',fe:'#4fb3ab',bl:'#7ac0cc',wn:'#e8906d'},salvia:{n:'Sálvia',bg:'#ebe6df',ink:'#3d3a36',ac:'#4f7d66',fe:'#9a6459',bl:'#6f8fa0',wn:'#b0523f'},oliva:{n:'Oliva',bg:'#1d1e20',ink:'#e6e6dc',ac:'#9aa760',fe:'#6f7a3a',bl:'#c3cf7e',wn:'#e2735f'}};
 const THEMES=[...Object.keys(TH).map(k=>[k,TH[k].n]),['custom','Imagem']],CF=[['bg','Fundo'],['ink','Texto'],['ac','Destaque'],['fe','Card principal'],['bl','Gráficos'],['wn','Alertas']];
-const UIS=[['neo','Neo','Relevo suave, o padrão'],['mono','Mono','Clean, preto e branco'],['lime','Lime','Trilho preto e verde-limão'],['noir','Noir','Escuro, menu no topo'],['aurora','Aurora','Escuro, roxo e luminoso, com gráficos em brilho'],['prisma','Prisma','Escuro, seções com fio de prisma e navegação flutuante']];
-const UIP={prisma:{pg:'#07080d',bg:'#0e1018',cd:'#14161f',ink:'#f4f5fb',ac:'#8b7cff',fe:'#7c5cff',bl:'#a6b4ff',wn:'#ff7a9a'},aurora:{pg:'#0a0c18',bg:'#121629',cd:'#181d33',ink:'#eef0ff',ac:'#a78bfa',fe:'#7c5cff',bl:'#a78bfa',wn:'#f472b6'},mono:{pg:'#e9ebf0',bg:'#ffffff',cd:'#f1f4fa',ink:'#0c0c0e',ac:'#0c0c0e',fe:'#0c0c0e',bl:'#8b909a',wn:'#d4472a'},lime:{pg:'#a9ad9a',bg:'#eaece0',cd:'#ffffff',ink:'#0b0b0b',ac:'#0b0b0b',fe:'#c6ef4e',bl:'#5f9e0a',wn:'#d9482b'},noir:{pg:'#bdb9c3',bg:'#0c0f14',cd:'#151a21',ink:'#f2f4f6',ac:'#b6f500',fe:'#b6f500',bl:'#44d6b0',wn:'#ff7b5c'}};
+const UIS=[['neo','Neo','Relevo suave, o padrão'],['mono','Mono','Clean, preto e branco'],['lime','Lime','Trilho preto e verde-limão'],['noir','Noir','Escuro, menu no topo'],['aurora','Aurora','Escuro, roxo e luminoso, com gráficos em brilho'],['halo','Halo','Escuro, luz no alto, números finos e barras com marcador']];
+const UIP={halo:{pg:'#07080d',bg:'#0e1018',cd:'#14161f',ink:'#f4f5fb',ac:'#8b7cff',fe:'#7c5cff',bl:'#a6b4ff',wn:'#ff7a9a'},aurora:{pg:'#0a0c18',bg:'#121629',cd:'#181d33',ink:'#eef0ff',ac:'#a78bfa',fe:'#7c5cff',bl:'#a78bfa',wn:'#f472b6'},mono:{pg:'#e9ebf0',bg:'#ffffff',cd:'#f1f4fa',ink:'#0c0c0e',ac:'#0c0c0e',fe:'#0c0c0e',bl:'#8b909a',wn:'#d4472a'},lime:{pg:'#a9ad9a',bg:'#eaece0',cd:'#ffffff',ink:'#0b0b0b',ac:'#0b0b0b',fe:'#c6ef4e',bl:'#5f9e0a',wn:'#d9482b'},noir:{pg:'#bdb9c3',bg:'#0c0f14',cd:'#151a21',ink:'#f2f4f6',ac:'#b6f500',fe:'#b6f500',bl:'#44d6b0',wn:'#ff7b5c'}};
 const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),toH=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const x=hx(a),y=hx(b);return toH(x.map((v,i)=>v+(y[i]-v)*t))},rgba=(h,a)=>'rgba('+hx(h).join(',')+','+a+')';
 const lum=h=>{const[r,g,b]=hx(h).map(v=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*r+0.7152*g+0.0722*b};
@@ -796,7 +792,7 @@ function fixIds(r){
 function clean(o){o=o&&typeof o=='object'&&!Array.isArray(o)?o:{};const r=JSON.parse(JSON.stringify(DEF));
  Object.keys(DEF).forEach(k=>{if(typeof DEF[k]=='number'&&o[k]!=null&&o[k]!==''&&Number.isFinite(+o[k]))r[k]=+o[k]});
  r.tema=THEMES.some(t=>t[0]==o.tema)?o.tema:(matchMedia('(prefers-color-scheme: dark)').matches?'escuro':'hibrido');
- r.avisos=o.avisos===true;r.ui=['neo','mono','lime','noir','aurora','prisma'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
+ r.avisos=o.avisos===true;r.ui=['neo','mono','lime','noir','aurora','halo'].includes(o.ui)?o.ui:'neo';r.foco=Array.isArray(o.foco)?o.foco.filter(k=>FOCOS.some(f=>f[0]==k)):[];r.boas=typeof o.boas=='boolean'?o.boas:(['bills','tx','cards','incomes'].some(k=>Array.isArray(o[k])&&o[k].length>0)||(+o.conta||0)!==0||(+o.renda||0)!==0);r.ub=isoOk(o.ub)?o.ub:'';r.um=isoOk(o.um)?o.um:'';
  const hexOk=h=>/^#[0-9a-f]{6}$/i.test(h||''),CK=['bg','ink','ac','fe','bl','wn'];
  r.cores={};THEMES.forEach(([k])=>{const c=o.cores&&o.cores[k];if(c&&typeof c=='object'){const q={};CK.forEach(f=>{if(hexOk(c[f]))q[f]=c[f]});r.cores[k]=q}});
  r.custom=o.custom&&CK.every(f=>hexOk(o.custom[f]))?CK.reduce((a,f)=>(a[f]=o.custom[f],a),{}):null;
@@ -830,7 +826,7 @@ const NS='border-radius:9px;box-shadow:2px 2px 5px #c9b99f,-2px -2px 5px #fffdf7
 const PV={neo:['#ece3d4',pb(6,6,22,64,'#ece3d4','border-radius:8px;box-shadow:2px 2px 5px #c9b99f,-2px -2px 5px #fffdf7')+pb(34,6,40,28,'#0e5159',NS)+pb(78,6,36,28,'#ece3d4',NS)+pb(34,40,80,30,'#ece3d4',NS)],
  mono:['#fff',pb(0,0,28,76,'#fff','border-right:1px solid #e3e5ea')+pb(5,12,18,8,'#111','border-radius:4px')+pb(34,6,26,26,'#111','border-radius:7px')+pb(64,6,26,26,'#f1f4fa','border-radius:7px')+pb(94,6,20,26,'#f1f4fa','border-radius:7px')+pb(34,38,80,32,'#f1f4fa','border-radius:7px')],
  lime:['#a9ad9a',pb(3,3,114,70,'#eaece0','border-radius:12px')+pb(7,7,16,62,'#0b0b0b','border-radius:8px')+pb(28,7,40,26,'#c6ef4e','border-radius:7px')+pb(72,7,41,26,'#fff','border-radius:7px')+pb(28,37,85,32,'#fff','border-radius:7px')],
- prisma:['#07080d',pb(8,8,104,18,'rgba(255,255,255,.08)','border-radius:6px')+pb(8,32,50,36,'#7c5cff','border-radius:6px')+pb(62,32,50,36,'rgba(255,255,255,.08)','border-radius:6px')],
+ halo:['#06070c',pb(8,8,104,18,'rgba(255,255,255,.08)','border-radius:6px')+pb(8,32,50,36,'#7c5cff','border-radius:6px')+pb(62,32,50,36,'rgba(255,255,255,.08)','border-radius:6px')],
  aurora:['#0a0c18',pb(8,8,104,18,'#181d33','border-radius:6px')+pb(8,32,50,36,'#7c5cff','border-radius:8px')+pb(64,32,48,16,'#181d33','border-radius:6px')+pb(64,52,48,16,'#181d33','border-radius:6px')+pb(8,74,104,8,'#a78bfa','border-radius:4px')],noir:['#0c0f14',pb(18,6,84,10,'#f4f5f0','border-radius:6px')+pb(56,8,22,6,'#b6f500','border-radius:4px')+pb(8,22,34,48,'#151a21',DK)+pb(46,22,36,22,'#b6f500','border-radius:7px')+pb(86,22,26,48,'#151a21',DK)+pb(46,48,36,22,'#151a21',DK)]};
 const uiCard=()=>`<div class="card"><h2>Estilo da interface</h2><div class="tgrid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${UIS.map(([k,l,d])=>`<button class="tc ${(S.ui||'neo')==k?'on':''}" aria-pressed="${(S.ui||'neo')==k}" data-on-click="h9" data-p9_1="${E(k)}"><span class="pv" style="background:${PV[k][0]}">${PV[k][1]}</span>${l}<small style="font-weight:400;color:var(--mu)">${d}</small></button>`).join('')}</div><p class="note">Cada estilo muda o layout inteiro. Seus dados e o backup continuam os mesmos.</p></div>`;
 const dump=ub=>JSON.stringify({app:'meu-caixa',v:5,appv:VER,exportedAt:new Date().toISOString(),data:{...S,ub:ub||S.ub}},null,1);
@@ -1029,7 +1025,7 @@ function geral(){if(!S.boas)return boasVindas();const gm=S.tx.filter(t=>mk(t.dat
  if(S.foco&&S.foco.includes('planejar'))extras.push(planH());
  if(S.foco&&S.foco.includes('invest'))extras.push(invH());
  if(!mesOn&&extras.length){extras[0]=extras[0].replace('<div class="card"','<div class="card" style="grid-area:evo"');if(extras[1])extras[1]=extras[1].replace('<div class="card"','<div class="card" style="grid-area:cat"');}
- return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'||u=='prisma'?'neo':u}">
+ return inicioFoco()+alertas()+`<section class="hm hm-${u=='aurora'||u=='halo'?'neo':u}">
  <div class="hero card" style="grid-area:hero"><small>${sd} · patrimônio total</small><div class="big">${R(pat)}</div><div class="hj">Hoje você pode gastar <b>${R0(hj.dia)}</b><small>${hj.livre>0?R0(hj.livre)+' livres até o fim do mês, já descontadas as contas que vencem':'o saldo não cobre as contas que vencem este mês'}</small></div>
   <div class="sv2"><label class="sv">Em conta<b class="sv-r">${R(S.conta)}</b><input type="number" step="0.01" value="${cent(S.conta)}" data-on-change="h11" aria-label="Saldo em conta"></label><label class="sv">Guardado<b class="sv-r">${R(S.guardado)}</b><input type="number" step="0.01" value="${cent(S.guardado)}" data-on-change="h12" aria-label="Valor guardado"></label></div>
   <p class="hn">Reserva rendendo ${S.rend}% ao ano · toque nos valores para ajustar</p>
