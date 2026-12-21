@@ -58,7 +58,7 @@ async function preparar(p, extra='') {
       await preparar(p);
       await p.evaluate(() => { location.hash = 'geral'; });
       await p.waitForTimeout(200);
-      const f = await p.evaluate(() => (document.querySelector('.sv-r') || {}).textContent || '');
+      const f = await p.evaluate(() => (document.querySelector('.sv-big .sv-cur') || {}).textContent || '');
       ok('"Em conta" formatado em R$', /R\$/.test(f), `texto: "${f}"`);
       await p.close();
     }
@@ -70,7 +70,20 @@ async function preparar(p, extra='') {
       await p.evaluate(() => { location.hash = 'geral'; });
       await p.waitForTimeout(150);
       const v = await p.evaluate(() => document.querySelector('input[data-on-change="h11"]').value);
-      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0.98', `valor: "${v}"`);
+      ok('campo "Em conta" sem ruído de ponto flutuante', v === '0,98', `valor: "${v}"`);
+      await p.close();
+    }
+
+    // 3c. Digitar no número grande aceita milhar e vírgula (formato brasileiro)
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      await p.evaluate(() => { location.hash = 'geral'; });
+      await p.waitForTimeout(150);
+      await p.evaluate(() => { const i = document.querySelector('input[data-on-change="h11"]'); i.value = '1.234,56'; i.dispatchEvent(new Event('change', { bubbles: true })); });
+      await p.waitForTimeout(150);
+      const c = await p.evaluate(() => S.conta);
+      ok('digitar "1.234,56" no saldo grava 1234.56', c === 1234.56, `S.conta: ${c}`);
       await p.close();
     }
 
@@ -230,6 +243,57 @@ async function preparar(p, extra='') {
       ok('limite: alerta visível a partir de 80% usado', alerta.txt, JSON.stringify(alerta));
       ok('limite: alerta entra nos avisos', alerta.aviso);
       ok('limite sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5d. Metas: previsão automática com CDB
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.cdi = 14.5; S.cdb = 0; S.metas = [{ id: 'mA', nome: 'Viagem', alvo: 1000, atual: 0, aporteMensal: 100 }];
+        const semRend = projMeta(S.metas[0]);
+        S.metas.push({ id: 'mB', nome: 'Sem aporte', alvo: 1000, atual: 0, aporteMensal: 0 });
+        const semAporte = projMeta(S.metas[1]);
+        S.cdb = 100; S.metas[0].alvo = 5000; S.metas[0].aporteMensal = 100;
+        const comRend = projMeta(S.metas[0]); S.cdb = 0; const semRend50 = projMeta(S.metas[0]); S.cdb = 100;
+        S.metas = [{ id: 'mC', nome: 'Pronta', alvo: 500, atual: 600 }];
+        const pronta = projMeta(S.metas[0]);
+        S.metas = [{ id: 'mD', nome: 'Vista', alvo: 1000, atual: 0, aporteMensal: 100 }]; S.cdb = 100; save(); location.hash = 'plano'; render();
+        return { semRend: { n: semRend.n, ok: semRend.ok }, semAporte: { ok: semAporte.ok }, comRend: { n: comRend.n, rend: comRend.rend, liq: comRend.liq, semRend50: semRend50.n }, pronta: { n: pronta.n }, tela: document.body.innerText.toLowerCase().includes('previsão') };
+      });
+      ok('meta sem rendimento: prazo exato (1000 / 100 = 10 meses)', r.semRend.ok && r.semRend.n === 10, JSON.stringify(r));
+      ok('meta sem aporte nem rendimento é sinalizada como inalcançável', r.semAporte.ok === false, JSON.stringify(r));
+      ok('meta com CDB leva menos tempo e rende', r.comRend.n < r.comRend.semRend50 && r.comRend.semRend50 === 50 && r.comRend.rend > 0 && r.comRend.liq < r.comRend.rend, JSON.stringify(r));
+      ok('meta já alcançada tem previsão zero', r.pronta.n === 0);
+      ok('tela de metas mostra a previsão automática', r.tela, JSON.stringify(r));
+      ok('metas sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
+    // 5e. Metas: editar e excluir
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.metas = [{ id: 'mE', nome: 'Viagem', alvo: 1000, atual: 200 }]; save(); location.hash = 'plano'; render();
+        document.getElementById('en' + 'mE').value = 'Viagem Japão';
+        document.getElementById('ea' + 'mE').value = '5000';
+        document.getElementById('ei' + 'mE').value = '750';
+        document.getElementById('ep' + 'mE').value = '2028-06-30';
+        editMeta('mE');
+        const m = S.metas[0];
+        const edit = { nome: m.nome, alvo: m.alvo, atual: m.atual, prazo: m.prazo };
+        render();
+        document.getElementById('en' + 'mE').value = '';
+        let vazio = false;
+        try { editMeta('mE'); vazio = S.metas[0].nome === ''; } catch (e) { vazio = false; }
+        delMeta('mE');
+        return { edit, metas: S.metas.length };
+      });
+      ok('editar meta atualiza nome, alvo, guardado e prazo', r.edit.nome === 'Viagem Japão' && r.edit.alvo === 5000 && r.edit.atual === 750 && r.edit.prazo === '2028-06-30', JSON.stringify(r));
+      ok('excluir meta remove da lista', r.metas === 0, JSON.stringify(r));
+      ok('metas sem erro de página', p.erros.length === 0, p.erros.join(' | '));
       await p.close();
     }
 
