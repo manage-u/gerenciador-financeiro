@@ -258,6 +258,32 @@ async function preparar(p, extra='') {
       await p.close();
     }
 
+    // 5e. Metas: editar e excluir
+    {
+      const p = await novaPagina(b, devices['iPhone 13']);
+      await preparar(p);
+      const r = await p.evaluate(() => {
+        S.metas = [{ id: 'mE', nome: 'Viagem', alvo: 1000, atual: 200 }]; save(); location.hash = 'plano'; render();
+        document.getElementById('en' + 'mE').value = 'Viagem Japão';
+        document.getElementById('ea' + 'mE').value = '5000';
+        document.getElementById('ei' + 'mE').value = '750';
+        document.getElementById('ep' + 'mE').value = '2028-06-30';
+        editMeta('mE');
+        const m = S.metas[0];
+        const edit = { nome: m.nome, alvo: m.alvo, atual: m.atual, prazo: m.prazo };
+        render();
+        document.getElementById('en' + 'mE').value = '';
+        let vazio = false;
+        try { editMeta('mE'); vazio = S.metas[0].nome === ''; } catch (e) { vazio = false; }
+        delMeta('mE');
+        return { edit, metas: S.metas.length };
+      });
+      ok('editar meta atualiza nome, alvo, guardado e prazo', r.edit.nome === 'Viagem Japão' && r.edit.alvo === 5000 && r.edit.atual === 750 && r.edit.prazo === '2028-06-30', JSON.stringify(r));
+      ok('excluir meta remove da lista', r.metas === 0, JSON.stringify(r));
+      ok('metas sem erro de página', p.erros.length === 0, p.erros.join(' | '));
+      await p.close();
+    }
+
     // 6. Versão do app coerente com a aba Versões
     {
       const p = await novaPagina(b, devices['iPhone 13']);
